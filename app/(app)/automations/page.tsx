@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Zap, Plus, ArrowUpRight, GitBranch, Clock, Mail, Play, MessageCircle, ShoppingCart, ShieldCheck } from "lucide-react";
+import { Zap, Plus, ArrowUpRight, GitBranch, Clock, Mail, Play, MessageCircle, MessageSquare, ShoppingCart, ShieldCheck } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { cn, formatUsd } from "@/lib/utils";
 import { automations, type Automation, type FlowStepKind } from "@/lib/demo/data";
@@ -11,6 +11,7 @@ const STEP_DOT: Record<FlowStepKind, string> = {
   trigger: "var(--color-primary)",
   email: "var(--color-chip-open)",
   sms: "var(--color-chip-click)",
+  whatsapp: "var(--color-success)",
   wait: "var(--color-border)",
   condition: "var(--color-warning)",
   purchase_check: "var(--color-chip-revenue)",
@@ -21,6 +22,7 @@ const STEP_ICON: Record<FlowStepKind, typeof Play> = {
   trigger: Play,
   email: Mail,
   sms: MessageCircle,
+  whatsapp: MessageSquare,
   wait: Clock,
   condition: GitBranch,
   purchase_check: ShoppingCart,
@@ -31,6 +33,7 @@ const STEP_LABEL: Record<FlowStepKind, L> = {
   trigger: { tr: "Tetikleyici", en: "Trigger" },
   email: { tr: "E-posta", en: "Email" },
   sms: { tr: "SMS", en: "SMS" },
+  whatsapp: { tr: "WhatsApp", en: "WhatsApp" },
   wait: { tr: "Bekleme", en: "Wait" },
   condition: { tr: "Koşul", en: "Condition" },
   purchase_check: { tr: "Satın alma kontrolü", en: "Purchase check" },
@@ -173,7 +176,7 @@ function FlowDetail({
                     {t(STEP_LABEL[step.kind])}
                     {step.rate != null && (
                       <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10.5px] font-semibold text-success">
-                        <ArrowUpRight className="h-2.5 w-2.5" />{step.rate}% {step.kind === "sms" ? (lang === "tr" ? "tıklama" : "click") : lang === "tr" ? "açılma" : "open"}
+                        <ArrowUpRight className="h-2.5 w-2.5" />{step.rate}% {step.kind === "sms" || step.kind === "whatsapp" ? (lang === "tr" ? "tıklama" : "click") : lang === "tr" ? "açılma" : "open"}
                       </span>
                     )}
                   </p>

@@ -9,11 +9,13 @@ import {
   Zap,
   Mail,
   MessageCircle,
+  MessageSquare,
   ArrowUpRight,
   MousePointerClick,
 } from "lucide-react";
 import { MiniBars } from "@/components/app/charts";
 import { SmsComposer } from "@/components/app/sms-composer";
+import { WhatsappComposer } from "@/components/app/whatsapp-composer";
 import { useLang } from "@/components/i18n/language-provider";
 import { cn, formatUsd } from "@/lib/utils";
 import { campaigns, type CampaignStatus, type Channel } from "@/lib/demo/data";
@@ -45,6 +47,7 @@ export default function CampaignsPage() {
   const [query, setQuery] = useState("");
   const [channelPickerOpen, setChannelPickerOpen] = useState(false);
   const [smsComposerOpen, setSmsComposerOpen] = useState(false);
+  const [whatsappComposerOpen, setWhatsappComposerOpen] = useState(false);
 
   const rows = campaigns.filter(
     (c) =>
@@ -103,14 +106,21 @@ export default function CampaignsPage() {
                 <span className="grid h-7 w-7 place-items-center rounded-md bg-[color:var(--color-chip-click)]/10 text-[color:var(--color-chip-click)]"><MessageCircle className="h-3.5 w-3.5" /></span>
                 SMS
               </button>
+              <button
+                onClick={() => { setChannelPickerOpen(false); setWhatsappComposerOpen(true); }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted"
+              >
+                <span className="grid h-7 w-7 place-items-center rounded-md bg-success/10 text-success"><MessageSquare className="h-3.5 w-3.5" /></span>
+                WhatsApp
+              </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Channel filter — Email / SMS */}
+      {/* Channel filter — Email / SMS / WhatsApp */}
       <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-pill">
-        {(["all", "email", "sms"] as const).map((c) => (
+        {(["all", "email", "sms", "whatsapp"] as const).map((c) => (
           <button
             key={c}
             onClick={() => setChannelFilter(c)}
@@ -121,7 +131,8 @@ export default function CampaignsPage() {
           >
             {c === "email" && <Mail className="h-3.5 w-3.5" />}
             {c === "sms" && <MessageCircle className="h-3.5 w-3.5" />}
-            {c === "all" ? (lang === "tr" ? "Tümü" : "All") : c === "email" ? "Email" : "SMS"}
+            {c === "whatsapp" && <MessageSquare className="h-3.5 w-3.5" />}
+            {c === "all" ? (lang === "tr" ? "Tümü" : "All") : c === "email" ? "Email" : c === "sms" ? "SMS" : "WhatsApp"}
           </button>
         ))}
       </div>
@@ -206,10 +217,12 @@ export default function CampaignsPage() {
                         </span>
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 truncate font-semibold leading-tight">
-                            {row.channel === "sms" ? <MessageCircle className="h-3 w-3 shrink-0 text-[color:var(--color-chip-click)]" /> : <Mail className="h-3 w-3 shrink-0 text-primary" />}
+                            {row.channel === "sms" ? <MessageCircle className="h-3 w-3 shrink-0 text-[color:var(--color-chip-click)]" />
+                              : row.channel === "whatsapp" ? <MessageSquare className="h-3 w-3 shrink-0 text-success" />
+                              : <Mail className="h-3 w-3 shrink-0 text-primary" />}
                             {row.name}
                           </p>
-                          <p className="truncate text-xs text-muted-foreground">{row.channel === "sms" ? row.message : row.subject}</p>
+                          <p className="truncate text-xs text-muted-foreground">{row.channel === "email" ? row.subject : row.message}</p>
                         </div>
                       </div>
                     </td>
@@ -280,6 +293,7 @@ export default function CampaignsPage() {
       </div>
 
       <SmsComposer open={smsComposerOpen} onClose={() => setSmsComposerOpen(false)} />
+      <WhatsappComposer open={whatsappComposerOpen} onClose={() => setWhatsappComposerOpen(false)} />
     </div>
   );
 }

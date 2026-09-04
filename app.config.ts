@@ -159,6 +159,7 @@ export const appConfig: AppConfig = {
         { label: { tr: "Panel", en: "Dashboard" }, href: "/dashboard", icon: "layout-dashboard" },
         { label: { tr: "Kampanyalar", en: "Campaigns" }, href: "/campaigns", icon: "send" },
         { label: { tr: "SMS", en: "SMS" }, href: "/sms", icon: "message-circle" },
+        { label: { tr: "WhatsApp", en: "WhatsApp" }, href: "/whatsapp", icon: "message-square" },
         { label: { tr: "Kitle", en: "Audience" }, href: "/audience", icon: "users-round" },
         { label: { tr: "Otomasyonlar", en: "Automations" }, href: "/automations", icon: "workflow" },
         { label: { tr: "Formlar", en: "Forms" }, href: "/forms", icon: "clipboard-list", badge: { tr: "Yakında", en: "Soon" }, muted: true },
@@ -200,6 +201,14 @@ export const appConfig: AppConfig = {
       required: false,
       docsUrl: "https://callypsoengage.com/docs/sms",
       purpose: "SMS-sending provider (Twilio, Netgsm or any İYS-registered gateway). Without it, SMS sends run in demo mode. Swap providers behind the same interface.",
+    },
+    {
+      key: "whatsapp_provider",
+      name: "WhatsApp Business Platform",
+      envVars: ["WHATSAPP_PROVIDER_API_KEY", "WHATSAPP_PHONE_NUMBER_ID"],
+      required: false,
+      docsUrl: "https://developers.facebook.com/docs/whatsapp/cloud-api",
+      purpose: "WhatsApp Business Platform access — direct Meta Cloud API or a BSP (Netgsm, 360dialog, Twilio). Without it, WhatsApp sends run in demo mode and templates stay unsubmitted.",
     },
     {
       key: "supabase",

@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Mail, MessageCircle, ShieldCheck, ShieldOff, ShoppingBag, Clock } from "lucide-react";
+import { X, Mail, MessageCircle, MessageSquare, ShieldCheck, ShieldOff, ShoppingBag, Clock } from "lucide-react";
 import { cn, formatDate, formatUsd, initials } from "@/lib/utils";
 import { EVENT_LABEL, eventsFor, type Subscriber } from "@/lib/demo/data";
 import type { Lang } from "@/lib/i18n/config";
@@ -49,9 +49,10 @@ export function Customer360({
         </div>
 
         {/* Consent */}
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <ConsentPill icon={Mail} label={lang === "tr" ? "E-posta onayı" : "Email consent"} ok={customer.emailConsent} />
-          <ConsentPill icon={MessageCircle} label={lang === "tr" ? "SMS onayı" : "SMS consent"} ok={customer.smsConsent} />
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <ConsentPill icon={Mail} label={lang === "tr" ? "E-posta" : "Email"} ok={customer.emailConsent} />
+          <ConsentPill icon={MessageCircle} label="SMS" ok={customer.smsConsent} />
+          <ConsentPill icon={MessageSquare} label="WhatsApp" ok={customer.whatsappConsent} />
         </div>
 
         {/* LTV / AOV / orders / last purchase */}
@@ -62,16 +63,28 @@ export function Customer360({
           <Metric label={lang === "tr" ? "Son satın alma" : "Last purchase"} value={customer.lastPurchase ? formatDate(customer.lastPurchase) : "—"} />
         </div>
 
-        {/* SMS engagement */}
-        <div className="mt-4 rounded-xl border border-border bg-muted/30 p-3">
-          <div className="flex items-center justify-between text-[12.5px]">
-            <span className="flex items-center gap-1.5 font-medium"><MessageCircle className="h-3.5 w-3.5 text-[color:var(--color-chip-click)]" />{lang === "tr" ? "SMS etkileşimi" : "SMS engagement"}</span>
-            <span className="tnum font-semibold">{customer.smsEngagement}%</span>
+        {/* SMS + WhatsApp engagement */}
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="flex items-center gap-1.5 font-medium"><MessageCircle className="h-3.5 w-3.5 text-[color:var(--color-chip-click)]" />{lang === "tr" ? "SMS etkileşimi" : "SMS engagement"}</span>
+              <span className="tnum font-semibold">{customer.smsEngagement}%</span>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {lang === "tr" ? "Son SMS: " : "Last SMS: "}
+              {customer.lastSms ? formatDate(customer.lastSms, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : (lang === "tr" ? "hiç gönderilmedi" : "never sent")}
+            </p>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            {lang === "tr" ? "Son SMS: " : "Last SMS: "}
-            {customer.lastSms ? formatDate(customer.lastSms, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : (lang === "tr" ? "hiç gönderilmedi" : "never sent")}
-          </p>
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="flex items-center gap-1.5 font-medium"><MessageSquare className="h-3.5 w-3.5 text-success" />{lang === "tr" ? "WhatsApp etkileşimi" : "WhatsApp engagement"}</span>
+              <span className="tnum font-semibold">{customer.whatsappEngagement}%</span>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {lang === "tr" ? "Son WhatsApp: " : "Last WhatsApp: "}
+              {customer.lastWhatsapp ? formatDate(customer.lastWhatsapp, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : (lang === "tr" ? "hiç gönderilmedi" : "never sent")}
+            </p>
+          </div>
         </div>
 
         {/* Event timeline */}
@@ -86,7 +99,11 @@ export function Customer360({
               {events.map((e) => (
                 <div key={e.id} className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/20 px-3 py-2">
                   <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                    {e.kind === "purchase_completed" ? <ShoppingBag className="h-3 w-3" /> : e.kind.startsWith("sms") ? <MessageCircle className="h-3 w-3" /> : e.kind.startsWith("email") ? <Mail className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                    {e.kind === "purchase_completed" ? <ShoppingBag className="h-3 w-3" />
+                      : e.kind.startsWith("whatsapp") ? <MessageSquare className="h-3 w-3" />
+                      : e.kind.startsWith("sms") ? <MessageCircle className="h-3 w-3" />
+                      : e.kind.startsWith("email") ? <Mail className="h-3 w-3" />
+                      : <Clock className="h-3 w-3" />}
                   </span>
                   <div className="min-w-0 flex-1 text-[12.5px]">
                     <p className="font-medium leading-tight">{EVENT_LABEL[e.kind][lang]}</p>
@@ -105,15 +122,17 @@ export function Customer360({
 
 function ConsentPill({ icon: Icon, label, ok }: { icon: typeof Mail; label: string; ok: boolean }) {
   return (
-    <div className={cn("flex items-center gap-2 rounded-xl border p-3", ok ? "border-success/30 bg-success/[0.06]" : "border-border bg-muted/30")}>
+    <div className={cn("flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center", ok ? "border-success/30 bg-success/[0.06]" : "border-border bg-muted/30")}>
       <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full", ok ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}>
         {ok ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5" />}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-[11px] text-muted-foreground">{label}</p>
+        <p className="flex items-center justify-center gap-1 truncate text-[11px] text-muted-foreground">
+          <Icon className="h-3 w-3 shrink-0" />
+          {label}
+        </p>
         <p className="text-[12.5px] font-semibold">{ok ? "✓" : "—"}</p>
       </div>
-      <Icon className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
     </div>
   );
 }

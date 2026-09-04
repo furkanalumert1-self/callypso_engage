@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Plus, Users, ArrowUpRight, UserPlus, Filter, MessageCircle, ShieldCheck, ShieldOff } from "lucide-react";
+import { Search, Plus, Users, ArrowUpRight, UserPlus, Filter, MessageCircle, MessageSquare, ShieldCheck, ShieldOff } from "lucide-react";
 import { AreaChart, SegmentedBar } from "@/components/app/charts";
 import { Customer360 } from "@/components/app/customer-360";
 import { useLang } from "@/components/i18n/language-provider";
@@ -217,6 +217,7 @@ export default function AudiencePage() {
                       <div className="flex items-center justify-center gap-1.5">
                         {s.emailConsent ? <ShieldCheck className="h-3.5 w-3.5 text-success" /> : <ShieldOff className="h-3.5 w-3.5 text-muted-foreground/50" />}
                         {s.smsConsent ? <MessageCircle className="h-3.5 w-3.5 text-[color:var(--color-chip-click)]" /> : <MessageCircle className="h-3.5 w-3.5 text-muted-foreground/30" />}
+                        {s.whatsappConsent ? <MessageSquare className="h-3.5 w-3.5 text-success" /> : <MessageSquare className="h-3.5 w-3.5 text-muted-foreground/30" />}
                       </div>
                     </td>
                     <td className="py-3 text-right"><span className="tnum font-medium">{s.ltv > 0 ? `$${s.ltv}` : "—"}</span></td>

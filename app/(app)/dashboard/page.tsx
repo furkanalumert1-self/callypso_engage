@@ -12,6 +12,7 @@ import {
   Check,
   Mail,
   MessageCircle,
+  MessageSquare,
   MousePointerClick,
   Plus,
   Zap,
@@ -106,9 +107,9 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Channel filter — Email / SMS performance split */}
+          {/* Channel filter — Email / SMS / WhatsApp performance split */}
           <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-pill">
-            {(["all", "email", "sms"] as const).map((c) => (
+            {(["all", "email", "sms", "whatsapp"] as const).map((c) => (
               <button
                 key={c}
                 onClick={() => setChannelFilter(c)}
@@ -119,7 +120,8 @@ export default function DashboardPage() {
               >
                 {c === "email" && <Mail className="h-3.5 w-3.5" />}
                 {c === "sms" && <MessageCircle className="h-3.5 w-3.5" />}
-                {c === "all" ? (lang === "tr" ? "Tümü" : "All") : c === "email" ? "Email" : "SMS"}
+                {c === "whatsapp" && <MessageSquare className="h-3.5 w-3.5" />}
+                {c === "all" ? (lang === "tr" ? "Tümü" : "All") : c === "email" ? "Email" : c === "sms" ? "SMS" : "WhatsApp"}
               </button>
             ))}
           </div>
@@ -223,13 +225,15 @@ export default function DashboardPage() {
                             </span>
                             <div className="min-w-0">
                               <p className="truncate font-semibold leading-tight">{row.name}</p>
-                              <p className="truncate text-xs text-muted-foreground">{row.subject}</p>
+                              <p className="truncate text-xs text-muted-foreground">{row.channel === "email" ? row.subject : row.message}</p>
                             </div>
                           </div>
                         </td>
                         <td className="py-3">
                           <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
-                            {row.channel === "sms" ? <MessageCircle className="h-3 w-3" /> : <Mail className="h-3 w-3" />}
+                            {row.channel === "sms" ? <MessageCircle className="h-3 w-3" />
+                              : row.channel === "whatsapp" ? <MessageSquare className="h-3 w-3 text-success" />
+                              : <Mail className="h-3 w-3" />}
                             {row.type === "automation" ? (lang === "tr" ? "otomasyon" : "automation") : (lang === "tr" ? "kampanya" : "campaign")}
                           </span>
                         </td>
@@ -345,6 +349,7 @@ export default function DashboardPage() {
                             s.kind === "trigger" ? "bg-primary"
                               : s.kind === "email" ? "bg-[color:var(--color-chip-open)]"
                               : s.kind === "sms" ? "bg-[color:var(--color-chip-click)]"
+                              : s.kind === "whatsapp" ? "bg-success"
                               : s.kind === "condition" || s.kind === "purchase_check" || s.kind === "consent_check" ? "bg-warning"
                               : "bg-border",
                           )}

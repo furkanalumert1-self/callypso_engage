@@ -17,7 +17,7 @@ export interface DStat {
   color: string;
 }
 
-export const channelStats: Record<"all" | "email" | "sms", DStat[]> = {
+export const channelStats: Record<"all" | "email" | "sms" | "whatsapp", DStat[]> = {
   all: [
     { key: "customers", label: { tr: "Müşteriler", en: "Customers" }, value: "48,920", delta: 4.8, hint: { tr: "geçen aya göre", en: "vs last month" }, color: "var(--color-chip-open)" },
     { key: "repeat", label: { tr: "Tekrar satın alma", en: "Repeat purchase" }, value: "18.4%", delta: 2.6, hint: { tr: "son 90 gün", en: "last 90 days" }, color: "var(--color-chip-click)" },
@@ -36,6 +36,12 @@ export const channelStats: Record<"all" | "email" | "sms", DStat[]> = {
     { key: "click", label: { tr: "Tıklama oranı", en: "Click rate" }, value: "11.3%", delta: 1.9, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-bounce)" },
     { key: "rev", label: { tr: "SMS'ten gelir", en: "Revenue from SMS" }, value: "$8,310", delta: 16.7, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
   ],
+  whatsapp: [
+    { key: "sent", label: { tr: "WhatsApp gönderildi", en: "WhatsApp sent" }, value: "7,420", delta: 21.3, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-success)" },
+    { key: "read", label: { tr: "Okunma oranı", en: "Read rate" }, value: "88.2%", delta: 1.4, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-open)" },
+    { key: "click", label: { tr: "Tıklama oranı", en: "Click rate" }, value: "19.6%", delta: 3.2, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-bounce)" },
+    { key: "rev", label: { tr: "WhatsApp'tan gelir", en: "Revenue from WhatsApp" }, value: "$11,960", delta: 24.5, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
+  ],
 };
 /** Back-compat alias — the "all channels" stat row. */
 export const stats: DStat[] = channelStats.all;
@@ -43,7 +49,8 @@ export const stats: DStat[] = channelStats.all;
 /* ── Campaigns list (rows open the detail drawer) ──────────────────────────── */
 export type CampaignType = "campaign" | "automation";
 export type CampaignStatus = "sent" | "scheduled" | "draft" | "sending";
-export type Channel = "email" | "sms";
+export type Channel = "email" | "sms" | "whatsapp";
+export type TemplateCategory = "marketing" | "utility" | "authentication";
 
 export interface Campaign {
   id: string;
@@ -70,7 +77,35 @@ export interface Campaign {
   message?: string;
   senderId?: string;
   consentEligible?: number;
+  /** WhatsApp-only fields. Reuses `message` for the template body. */
+  templateId?: string;
+  templateCategory?: TemplateCategory;
+  mediaUrl?: string;
 }
+
+/* ── WhatsApp template library ───────────────────────────────────────────────
+   The WhatsApp Business Platform requires pre-approved templates for any
+   business-initiated message sent outside a customer's 24h session window.
+   Free-form text only works inside that window. Demo-only approval states —
+   real approval happens on the provider/Meta side once connected. */
+export type TemplateStatus = "approved" | "pending" | "rejected";
+
+export interface WhatsappTemplate {
+  id: string;
+  name: string;
+  category: TemplateCategory;
+  status: TemplateStatus;
+  body: string;
+}
+
+export const whatsappTemplates: WhatsappTemplate[] = [
+  { id: "wt1", name: "cart_reminder_tr", category: "marketing", status: "approved", body: "Merhaba {{1}}, sepetinde {{2}} seni bekliyor! Siparişini tamamla: {{3}}" },
+  { id: "wt2", name: "order_confirmed_tr", category: "utility", status: "approved", body: "Siparişin alındı 🎉 #{{1}} numaralı siparişin hazırlanıyor. Kargoya verildiğinde haber vereceğiz." },
+  { id: "wt3", name: "order_shipped_tr", category: "utility", status: "approved", body: "Siparişin kargoya verildi 📦 Takip için: {{1}}" },
+  { id: "wt4", name: "vip_early_access_tr", category: "marketing", status: "approved", body: "Sen VIP'sin 💜 Yeni koleksiyona 24 saat erken erişimin var: {{1}}" },
+  { id: "wt5", name: "otp_login_tr", category: "authentication", status: "approved", body: "Doğrulama kodun: {{1}}. Kimseyle paylaşma." },
+  { id: "wt6", name: "winback_15off_tr", category: "marketing", status: "pending", body: "Seni özledik 💜 Geri dönüşe özel %15 indirim: {{1}}" },
+];
 
 export const campaigns: Campaign[] = [
   {
@@ -338,10 +373,80 @@ export const campaigns: Campaign[] = [
     links: [],
     preview: [],
   },
+  /* ── WhatsApp campaigns ────────────────────────────────────────────────── */
+  {
+    id: "w1",
+    name: "Abandoned cart — WhatsApp nudge",
+    channel: "whatsapp",
+    subject: "",
+    message: "Merhaba Maria, sepetinde Linen tote seni bekliyor! Siparişini tamamla: nrwnd.co/cart",
+    templateId: "wt1",
+    templateCategory: "marketing",
+    type: "automation",
+    audience: { tr: "Terk edilmiş sepet", en: "Abandoned cart" },
+    sent: 1180,
+    openRate: 0,
+    clickRate: 24.8,
+    revenue: 6420,
+    status: "sending",
+    date: "2026-06-13T00:00:00Z",
+    delivered: 1162,
+    opened: 1025,
+    clicked: 293,
+    consentEligible: 1180,
+    links: [{ label: "nrwnd.co/cart", clicks: 293 }],
+    preview: [],
+  },
+  {
+    id: "w2",
+    name: "Sipariş kargoda — bildirim",
+    channel: "whatsapp",
+    subject: "",
+    message: "Siparişin kargoya verildi 📦 Takip için: nrwnd.co/track/10482",
+    templateId: "wt3",
+    templateCategory: "utility",
+    type: "automation",
+    audience: { tr: "Tüm müşteriler", en: "All customers" },
+    sent: 4120,
+    openRate: 0,
+    clickRate: 31.4,
+    revenue: 0,
+    status: "sent",
+    date: "2026-06-12T11:00:00Z",
+    delivered: 4098,
+    opened: 3820,
+    clicked: 1294,
+    consentEligible: 4120,
+    links: [{ label: "nrwnd.co/track", clicks: 1294 }],
+    preview: [],
+  },
+  {
+    id: "w3",
+    name: "VIP early access — WhatsApp",
+    channel: "whatsapp",
+    subject: "",
+    message: "Sen VIP'sin 💜 Yeni koleksiyona 24 saat erken erişimin var: nrwnd.co/vip",
+    templateId: "wt4",
+    templateCategory: "marketing",
+    type: "campaign",
+    audience: { tr: "VIP segment", en: "VIP segment" },
+    sent: 2120,
+    openRate: 0,
+    clickRate: 33.7,
+    revenue: 5540,
+    status: "scheduled",
+    date: "2026-07-02T09:00:00Z",
+    delivered: 0,
+    opened: 0,
+    clicked: 0,
+    consentEligible: 1980,
+    links: [],
+    preview: [],
+  },
 ];
 
 /* ── Automations panel (channel-agnostic flow steps + conversion) ──────────── */
-export type FlowStepKind = "trigger" | "email" | "sms" | "wait" | "condition" | "purchase_check" | "consent_check";
+export type FlowStepKind = "trigger" | "email" | "sms" | "whatsapp" | "wait" | "condition" | "purchase_check" | "consent_check";
 
 export interface Automation {
   id: string;
@@ -385,6 +490,8 @@ export const automations: Automation[] = [
       { label: { tr: "Hatırlatma e-postası", en: "Send Email" }, kind: "email", rate: 54.3 },
       { label: { tr: "24 saat bekle", en: "Wait 24h" }, kind: "wait" },
       { label: { tr: "Satın aldı mı?", en: "If no purchase" }, kind: "purchase_check" },
+      { label: { tr: "WhatsApp onayı kontrolü", en: "Check WhatsApp consent" }, kind: "consent_check" },
+      { label: { tr: "Hatırlatma (WhatsApp)", en: "Send WhatsApp" }, kind: "whatsapp", rate: 24.8 },
       { label: { tr: "SMS onayı kontrolü", en: "Check SMS consent" }, kind: "consent_check" },
       { label: { tr: "%10 teşvik (SMS)", en: "Send SMS" }, kind: "sms", rate: 21.3 },
     ],
@@ -432,6 +539,8 @@ export const automations: Automation[] = [
     steps: [
       { label: { tr: "VIP oldu", en: "Became VIP" }, kind: "trigger" },
       { label: { tr: "Teşekkür + erken erişim", en: "Thank-you + early access" }, kind: "email", rate: 61.0 },
+      { label: { tr: "WhatsApp onayı var mı?", en: "Has WhatsApp consent?" }, kind: "consent_check" },
+      { label: { tr: "VIP erken erişim (WhatsApp)", en: "VIP early access (WhatsApp)" }, kind: "whatsapp", rate: 33.7 },
       { label: { tr: "SMS onayı var mı?", en: "Has SMS consent?" }, kind: "consent_check" },
       { label: { tr: "VIP hattı (SMS)", en: "VIP line (SMS)" }, kind: "sms", rate: 28.4 },
     ],
@@ -552,7 +661,10 @@ export type EventKind =
   | "purchase_completed"
   | "email_opened"
   | "email_clicked"
-  | "sms_clicked";
+  | "sms_clicked"
+  | "whatsapp_delivered"
+  | "whatsapp_read"
+  | "whatsapp_clicked";
 
 export const EVENT_LABEL: Record<EventKind, L> = {
   product_viewed: { tr: "Ürün görüntülendi", en: "Product viewed" },
@@ -562,6 +674,9 @@ export const EVENT_LABEL: Record<EventKind, L> = {
   email_opened: { tr: "E-posta açıldı", en: "Email opened" },
   email_clicked: { tr: "E-postada tıklandı", en: "Email clicked" },
   sms_clicked: { tr: "SMS'te tıklandı", en: "SMS clicked" },
+  whatsapp_delivered: { tr: "WhatsApp iletildi", en: "WhatsApp delivered" },
+  whatsapp_read: { tr: "WhatsApp okundu", en: "WhatsApp read" },
+  whatsapp_clicked: { tr: "WhatsApp'ta tıklandı", en: "WhatsApp clicked" },
 };
 
 export interface CustomerEvent {
@@ -588,6 +703,9 @@ export const customerEvents: CustomerEvent[] = [
   { id: "e13", subscriberId: "u5", kind: "email_opened", detail: "VIP segment — Product launch", at: "2026-06-03T10:05:00Z" },
   { id: "e14", subscriberId: "u6", kind: "add_to_cart", detail: "Best sellers bundle · $64.00", at: "2026-06-01T09:00:00Z" },
   { id: "e15", subscriberId: "u7", kind: "checkout_started", detail: "Cart total $119.00", at: "2026-03-22T08:00:00Z" },
+  { id: "e16", subscriberId: "u1", kind: "whatsapp_read", detail: "VIP early access — WhatsApp", at: "2026-06-13T07:40:00Z" },
+  { id: "e17", subscriberId: "u2", kind: "whatsapp_clicked", detail: "Abandoned cart — WhatsApp nudge", at: "2026-06-13T03:05:00Z" },
+  { id: "e18", subscriberId: "u5", kind: "whatsapp_clicked", detail: "VIP early access — WhatsApp", at: "2026-06-13T08:12:00Z" },
 ];
 
 /* ── Top customers (audience page table + Customer 360) ────────────────────── */
@@ -608,16 +726,19 @@ export interface Subscriber {
   smsConsent: boolean;
   lastSms: string | null;
   smsEngagement: number;
+  whatsappConsent: boolean;
+  lastWhatsapp: string | null;
+  whatsappEngagement: number;
 }
 
 export const subscribers: Subscriber[] = [
-  { id: "u1", name: "Maria Gomez", email: "maria@northwind.co", phone: "+90 532 111 2233", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-02-11", opens: 84, ltv: 412, aov: 103, orders: 4, lastPurchase: "2026-06-12", emailConsent: true, smsConsent: true, lastSms: "2026-06-10T08:05:00Z", smsEngagement: 62 },
-  { id: "u2", name: "Liam Chen", email: "liam@parable.io", phone: "+90 533 222 3344", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-04-02", opens: 61, ltv: 289, aov: 96, orders: 3, lastPurchase: "2026-05-28", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0 },
-  { id: "u3", name: "Nadia Park", email: "nadia@formwork.studio", phone: "+90 534 333 4455", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-05-19", opens: 73, ltv: 540, aov: 135, orders: 4, lastPurchase: "2026-05-19", emailConsent: true, smsConsent: true, lastSms: "2026-04-02T09:00:00Z", smsEngagement: 41 },
-  { id: "u4", name: "Tom Reilly", email: "tom@cedarworks.com", phone: "+90 535 444 5566", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "unsubscribed", joined: "2024-11-30", opens: 12, ltv: 0, aov: 0, orders: 0, lastPurchase: null, emailConsent: false, smsConsent: false, lastSms: null, smsEngagement: 0 },
-  { id: "u5", name: "Aisha Khan", email: "aisha@lumen.app", phone: "+90 536 555 6677", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-01-08", opens: 96, ltv: 731, aov: 146, orders: 5, lastPurchase: "2026-06-08", emailConsent: true, smsConsent: true, lastSms: "2026-06-07T15:12:00Z", smsEngagement: 78 },
-  { id: "u6", name: "Diego Santos", email: "diego@harvest.farm", phone: "+90 537 666 7788", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-06-01", opens: 28, ltv: 64, aov: 64, orders: 1, lastPurchase: "2026-06-01", emailConsent: true, smsConsent: true, lastSms: null, smsEngagement: 0 },
-  { id: "u7", name: "Emma Wright", email: "emma@brightline.dev", phone: "+90 538 777 8899", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "bounced", joined: "2025-03-22", opens: 5, ltv: 119, aov: 119, orders: 1, lastPurchase: "2025-03-22", emailConsent: false, smsConsent: true, lastSms: "2025-04-01T10:00:00Z", smsEngagement: 12 },
+  { id: "u1", name: "Maria Gomez", email: "maria@northwind.co", phone: "+90 532 111 2233", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-02-11", opens: 84, ltv: 412, aov: 103, orders: 4, lastPurchase: "2026-06-12", emailConsent: true, smsConsent: true, lastSms: "2026-06-10T08:05:00Z", smsEngagement: 62, whatsappConsent: true, lastWhatsapp: "2026-06-13T07:40:00Z", whatsappEngagement: 81 },
+  { id: "u2", name: "Liam Chen", email: "liam@parable.io", phone: "+90 533 222 3344", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-04-02", opens: 61, ltv: 289, aov: 96, orders: 3, lastPurchase: "2026-05-28", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: "2026-06-13T03:05:00Z", whatsappEngagement: 54 },
+  { id: "u3", name: "Nadia Park", email: "nadia@formwork.studio", phone: "+90 534 333 4455", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-05-19", opens: 73, ltv: 540, aov: 135, orders: 4, lastPurchase: "2026-05-19", emailConsent: true, smsConsent: true, lastSms: "2026-04-02T09:00:00Z", smsEngagement: 41, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u4", name: "Tom Reilly", email: "tom@cedarworks.com", phone: "+90 535 444 5566", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "unsubscribed", joined: "2024-11-30", opens: 12, ltv: 0, aov: 0, orders: 0, lastPurchase: null, emailConsent: false, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u5", name: "Aisha Khan", email: "aisha@lumen.app", phone: "+90 536 555 6677", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-01-08", opens: 96, ltv: 731, aov: 146, orders: 5, lastPurchase: "2026-06-08", emailConsent: true, smsConsent: true, lastSms: "2026-06-07T15:12:00Z", smsEngagement: 78, whatsappConsent: true, lastWhatsapp: "2026-06-13T08:12:00Z", whatsappEngagement: 89 },
+  { id: "u6", name: "Diego Santos", email: "diego@harvest.farm", phone: "+90 537 666 7788", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-06-01", opens: 28, ltv: 64, aov: 64, orders: 1, lastPurchase: "2026-06-01", emailConsent: true, smsConsent: true, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u7", name: "Emma Wright", email: "emma@brightline.dev", phone: "+90 538 777 8899", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "bounced", joined: "2025-03-22", opens: 5, ltv: 119, aov: 119, orders: 1, lastPurchase: "2025-03-22", emailConsent: false, smsConsent: true, lastSms: "2025-04-01T10:00:00Z", smsEngagement: 12, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
 ];
 
 export function eventsFor(subscriberId: string): CustomerEvent[] {
