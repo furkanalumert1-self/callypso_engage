@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle, Search, Plus, ShieldCheck, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { MessageCircle, Search, Plus, ShieldCheck, ArrowUpRight, ArrowRight } from "lucide-react";
 import { SmsComposer } from "@/components/app/sms-composer";
 import { useLang } from "@/components/i18n/language-provider";
 import { cn, formatUsd } from "@/lib/utils";
@@ -88,7 +89,13 @@ export default function SmsPage() {
       {/* Table */}
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
         <div className="flex flex-wrap items-center gap-2.5 border-b border-border p-4">
-          <h2 className="font-display text-[15px] font-semibold tracking-tight">{lang === "tr" ? "SMS kampanyaları" : "SMS campaigns"}</h2>
+          <div>
+            <h2 className="font-display text-[15px] font-semibold tracking-tight">{lang === "tr" ? "Son SMS kampanyaları" : "Recent SMS campaigns"}</h2>
+            <Link href="/campaigns?channel=sms" className="mt-0.5 inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline">
+              {lang === "tr" ? "Tüm kanallardaki kampanyaları gör" : "View campaigns across all channels"}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
           <div className="ml-auto flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input

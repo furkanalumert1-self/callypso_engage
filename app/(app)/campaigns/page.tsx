@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Send,
   Search,
@@ -11,6 +12,7 @@ import {
   MessageCircle,
   MessageSquare,
   ArrowUpRight,
+  ArrowRight,
   MousePointerClick,
 } from "lucide-react";
 import { MiniBars } from "@/components/app/charts";
@@ -49,27 +51,46 @@ export default function CampaignsPage() {
   const [smsComposerOpen, setSmsComposerOpen] = useState(false);
   const [whatsappComposerOpen, setWhatsappComposerOpen] = useState(false);
 
-  const rows = campaigns.filter(
+  // Pre-filter by channel when arriving from a "View all" link on /sms or
+  // /whatsapp (?channel=sms|whatsapp|email). Read directly off the URL
+  // instead of useSearchParams so this stays a plain client component.
+  useEffect(() => {
+    const ch = new URLSearchParams(window.location.search).get("channel");
+    if (ch === "email" || ch === "sms" || ch === "whatsapp") setChannelFilter(ch);
+  }, []);
+
+  const channelScoped = channelFilter === "all" ? campaigns : campaigns.filter((c) => c.channel === channelFilter);
+  const rows = channelScoped.filter(
     (c) =>
       (statusFilter === "all" || c.status === statusFilter) &&
-      (channelFilter === "all" || c.channel === channelFilter) &&
       (!query ||
         c.name.toLowerCase().includes(query.toLowerCase()) ||
         c.subject.toLowerCase().includes(query.toLowerCase())),
   );
 
-  const totalSent = campaigns.reduce((s, c) => s + c.sent, 0);
-  const totalRevenue = campaigns.reduce((s, c) => s + c.revenue, 0);
-  const sentCampaigns = campaigns.filter((c) => c.sent > 0);
+  // Summary is scoped to the selected channel — "open rate" isn't a real metric
+  // for SMS/WhatsApp (they don't track opens), so it swaps for delivery rate.
+  const totalSent = channelScoped.reduce((s, c) => s + c.sent, 0);
+  const totalRevenue = channelScoped.reduce((s, c) => s + c.revenue, 0);
+  const sentCampaigns = channelScoped.filter((c) => c.sent > 0);
   const avgOpen = sentCampaigns.reduce((s, c) => s + c.openRate, 0) / (sentCampaigns.length || 1);
   const avgClick = sentCampaigns.reduce((s, c) => s + c.clickRate, 0) / (sentCampaigns.length || 1);
+  const avgDelivered = sentCampaigns.reduce((s, c) => s + (c.delivered / c.sent) * 100, 0) / (sentCampaigns.length || 1);
+  const showOpenRate = channelFilter === "all" || channelFilter === "email";
 
   const summary = [
     { l: lang === "tr" ? "Toplam gönderim" : "Total sent", v: totalSent.toLocaleString("en-US"), c: "var(--color-chip-deliver)" },
-    { l: lang === "tr" ? "Ort. açılma" : "Avg open", v: `${avgOpen.toFixed(1)}%`, c: "var(--color-chip-open)" },
+    showOpenRate
+      ? { l: lang === "tr" ? "Ort. açılma" : "Avg open", v: `${avgOpen.toFixed(1)}%`, c: "var(--color-chip-open)" }
+      : { l: lang === "tr" ? "Ort. teslim" : "Avg delivered", v: `${avgDelivered.toFixed(1)}%`, c: "var(--color-chip-open)" },
     { l: lang === "tr" ? "Ort. tıklama" : "Avg click", v: `${avgClick.toFixed(1)}%`, c: "var(--color-chip-click)" },
     { l: lang === "tr" ? "Toplam gelir" : "Total revenue", v: formatUsd(totalRevenue), c: "var(--color-chip-revenue)" },
   ];
+
+  const CHANNEL_HUB: Record<Exclude<Channel, "email">, { href: string; tr: string; en: string }> = {
+    sms: { href: "/sms", tr: "SMS kanal merkezine git", en: "Go to the SMS channel hub" },
+    whatsapp: { href: "/whatsapp", tr: "WhatsApp kanal merkezine git", en: "Go to the WhatsApp channel hub" },
+  };
 
   return (
     <div className="mx-auto max-w-[1400px] animate-fade-in space-y-6">
@@ -119,22 +140,36 @@ export default function CampaignsPage() {
       </div>
 
       {/* Channel filter — Email / SMS / WhatsApp */}
-      <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-pill">
-        {(["all", "email", "sms", "whatsapp"] as const).map((c) => (
-          <button
-            key={c}
-            onClick={() => setChannelFilter(c)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors",
-              channelFilter === c ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-pill">
+          {(["all", "email", "sms", "whatsapp"] as const).map((c) => (
+            <button
+              key={c}
+              onClick={() => setChannelFilter(c)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                channelFilter === c ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {c === "email" && <Mail className="h-3.5 w-3.5" />}
+              {c === "sms" && <MessageCircle className="h-3.5 w-3.5" />}
+              {c === "whatsapp" && <MessageSquare className="h-3.5 w-3.5" />}
+              {c === "all" ? (lang === "tr" ? "Tümü" : "All") : c === "email" ? "Email" : c === "sms" ? "SMS" : "WhatsApp"}
+            </button>
+          ))}
+        </div>
+
+        {/* Points to the channel hub for template/consent/setup — the thing
+            that lives there and not in this cross-channel report. */}
+        {(channelFilter === "sms" || channelFilter === "whatsapp") && (
+          <Link
+            href={CHANNEL_HUB[channelFilter].href}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary hover:underline"
           >
-            {c === "email" && <Mail className="h-3.5 w-3.5" />}
-            {c === "sms" && <MessageCircle className="h-3.5 w-3.5" />}
-            {c === "whatsapp" && <MessageSquare className="h-3.5 w-3.5" />}
-            {c === "all" ? (lang === "tr" ? "Tümü" : "All") : c === "email" ? "Email" : c === "sms" ? "SMS" : "WhatsApp"}
-          </button>
-        ))}
+            {lang === "tr" ? CHANNEL_HUB[channelFilter].tr : CHANNEL_HUB[channelFilter].en}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
       </div>
 
       {/* Summary row */}
@@ -174,8 +209,7 @@ export default function CampaignsPage() {
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5">
           {FILTERS.map((f) => {
             const on = statusFilter === f.id;
-            const scoped = channelFilter === "all" ? campaigns : campaigns.filter((c) => c.channel === channelFilter);
-            const count = f.id === "all" ? scoped.length : scoped.filter((c) => c.status === f.id).length;
+            const count = f.id === "all" ? channelScoped.length : channelScoped.filter((c) => c.status === f.id).length;
             return (
               <button
                 key={f.id}
