@@ -6,7 +6,8 @@ import { MessageSquare, Search, Plus, ShieldCheck, ArrowUpRight, ArrowRight, Che
 import { WhatsappComposer } from "@/components/app/whatsapp-composer";
 import { useLang } from "@/components/i18n/language-provider";
 import { cn, formatUsd } from "@/lib/utils";
-import { campaigns, channelStats, subscribers, whatsappTemplates, type CampaignStatus, type TemplateStatus } from "@/lib/demo/data";
+import { channelStats, whatsappTemplates, type CampaignStatus, type TemplateStatus, type Campaign } from "@/lib/demo/data";
+import { useStore } from "@/lib/store";
 
 const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string }> = {
   sent: { tr: "gönderildi", en: "sent", tone: "text-success bg-success/10" },
@@ -34,8 +35,21 @@ function fmtDate(iso: string) {
 
 export default function WhatsappPage() {
   const { lang } = useLang();
+  const { campaigns, subscribers } = useStore();
   const [query, setQuery] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
+  const [editCampaign, setEditCampaign] = useState<Campaign | undefined>(undefined);
+
+  function openCreate() {
+    setEditCampaign(undefined);
+    setComposerOpen(true);
+  }
+
+  function openEdit(c: Campaign) {
+    if (c.status !== "draft") return;
+    setEditCampaign(c);
+    setComposerOpen(true);
+  }
 
   const waCampaigns = campaigns.filter((c) => c.channel === "whatsapp");
   const rows = waCampaigns.filter(
@@ -58,7 +72,7 @@ export default function WhatsappPage() {
           </p>
         </div>
         <button
-          onClick={() => setComposerOpen(true)}
+          onClick={openCreate}
           className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
@@ -99,7 +113,7 @@ export default function WhatsappPage() {
       </div>
 
       {/* Template library — the WhatsApp-specific approval workflow */}
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+      <div id="templates" className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
         <div className="border-b border-border p-4">
           <h2 className="font-display text-[15px] font-semibold tracking-tight">{lang === "tr" ? "Şablon kütüphanesi" : "Template library"}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -184,7 +198,11 @@ export default function WhatsappPage() {
               {rows.map((row) => {
                 const st = STATUS_META[row.status];
                 return (
-                  <tr key={row.id} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50">
+                  <tr
+                    key={row.id}
+                    onClick={() => openEdit(row)}
+                    className={cn("border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50", row.status === "draft" && "cursor-pointer")}
+                  >
                     <td className="py-3 pl-4">
                       <div className="flex items-center gap-2.5">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-success/10 text-success">
@@ -229,7 +247,7 @@ export default function WhatsappPage() {
           : "WhatsApp is a channel — audiences, segments and automation flows are shared with other channels. Connect a WhatsApp Business provider (Meta Cloud API, Netgsm, 360dialog…) to send for real."}
       </div>
 
-      <WhatsappComposer open={composerOpen} onClose={() => setComposerOpen(false)} />
+      <WhatsappComposer open={composerOpen} onClose={() => setComposerOpen(false)} editCampaign={editCampaign} />
     </div>
   );
 }

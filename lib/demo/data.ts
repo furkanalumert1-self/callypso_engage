@@ -107,6 +107,60 @@ export const whatsappTemplates: WhatsappTemplate[] = [
   { id: "wt6", name: "winback_15off_tr", category: "marketing", status: "pending", body: "Seni özledik 💜 Geri dönüşe özel %15 indirim: {{1}}" },
 ];
 
+/* ── Email template library ──────────────────────────────────────────────── */
+export type EmailBlock = { kind: "logo" | "hero" | "text" | "button" | "products" | "footer"; text?: string };
+
+export interface EmailTemplate {
+  id: string;
+  name: string;
+  subject: string;
+  previewText: string;
+  blocks: EmailBlock[];
+}
+
+export const emailTemplates: EmailTemplate[] = [
+  {
+    id: "et1",
+    name: "Newsletter",
+    subject: "Bu ayın öne çıkanları",
+    previewText: "Yeni gelenler, favoriler ve bir sürpriz seni bekliyor.",
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "Bu Ayın Öne Çıkanları" },
+      { kind: "text", text: "Yeni gelen ürünler ve topluluğun favorileri — hepsi bu sayıda." },
+      { kind: "button", text: "Koleksiyonu gör" },
+      { kind: "products" },
+      { kind: "footer" },
+    ],
+  },
+  {
+    id: "et2",
+    name: "Flash sale",
+    subject: "⚡ Sınırlı süre: %25 indirim",
+    previewText: "48 saat boyunca geçerli, kod gerekmez.",
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "%25 İNDİRİM — 48 SAAT" },
+      { kind: "text", text: "Sezonun en büyük indirimi. Kod gerekmez, indirim ödemede otomatik uygulanır." },
+      { kind: "button", text: "Şimdi alışveriş yap" },
+      { kind: "footer" },
+    ],
+  },
+  {
+    id: "et3",
+    name: "Welcome",
+    subject: "Aramıza hoş geldin 👋",
+    previewText: "İlk siparişine özel %10 indirim hediyemiz.",
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "Hoş geldin 👋" },
+      { kind: "text", text: "Burada olduğun için mutluyuz. Teşekkür olarak ilk siparişine %10 indirim hazırladık." },
+      { kind: "button", text: "%10 indirimi kullan" },
+      { kind: "footer" },
+    ],
+  },
+];
+
 export const campaigns: Campaign[] = [
   {
     id: "c1",
@@ -288,10 +342,10 @@ export const campaigns: Campaign[] = [
     subject: "We miss you 💜 here's 15% to come back",
     type: "automation",
     audience: { tr: "Pasif müşteriler", en: "Inactive customers" },
-    sent: 5400,
-    openRate: 31.2,
-    clickRate: 5.4,
-    revenue: 3120,
+    sent: 0,
+    openRate: 0,
+    clickRate: 0,
+    revenue: 0,
     status: "draft",
     date: "2026-06-10T00:00:00Z",
     delivered: 0,
@@ -360,10 +414,10 @@ export const campaigns: Campaign[] = [
     senderId: "NORTHWIND",
     type: "campaign",
     audience: { tr: "VIP segment", en: "VIP segment" },
-    sent: 3140,
+    sent: 0,
     openRate: 0,
-    clickRate: 28.4,
-    revenue: 11200,
+    clickRate: 0,
+    revenue: 0,
     status: "scheduled",
     date: "2026-07-02T08:00:00Z",
     delivered: 0,
@@ -430,10 +484,10 @@ export const campaigns: Campaign[] = [
     templateCategory: "marketing",
     type: "campaign",
     audience: { tr: "VIP segment", en: "VIP segment" },
-    sent: 2120,
+    sent: 0,
     openRate: 0,
-    clickRate: 33.7,
-    revenue: 5540,
+    clickRate: 0,
+    revenue: 0,
     status: "scheduled",
     date: "2026-07-02T09:00:00Z",
     delivered: 0,

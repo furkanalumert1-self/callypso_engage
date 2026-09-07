@@ -158,6 +158,7 @@ export const appConfig: AppConfig = {
       items: [
         { label: { tr: "Panel", en: "Dashboard" }, href: "/dashboard", icon: "layout-dashboard" },
         { label: { tr: "Kampanyalar", en: "Campaigns" }, href: "/campaigns", icon: "send" },
+        { label: { tr: "Email", en: "Email" }, href: "/email", icon: "mail" },
         { label: { tr: "SMS", en: "SMS" }, href: "/sms", icon: "message-circle" },
         { label: { tr: "WhatsApp", en: "WhatsApp" }, href: "/whatsapp", icon: "message-square" },
         { label: { tr: "Kitle", en: "Audience" }, href: "/audience", icon: "users-round" },

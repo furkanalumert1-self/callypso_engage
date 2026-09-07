@@ -6,7 +6,8 @@ import { MessageCircle, Search, Plus, ShieldCheck, ArrowUpRight, ArrowRight } fr
 import { SmsComposer } from "@/components/app/sms-composer";
 import { useLang } from "@/components/i18n/language-provider";
 import { cn, formatUsd } from "@/lib/utils";
-import { campaigns, channelStats, subscribers, type CampaignStatus } from "@/lib/demo/data";
+import { channelStats, type CampaignStatus, type Campaign } from "@/lib/demo/data";
+import { useStore } from "@/lib/store";
 
 const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string }> = {
   sent: { tr: "gönderildi", en: "sent", tone: "text-success bg-success/10" },
@@ -22,8 +23,21 @@ function fmtDate(iso: string) {
 
 export default function SmsPage() {
   const { lang } = useLang();
+  const { campaigns, subscribers } = useStore();
   const [query, setQuery] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
+  const [editCampaign, setEditCampaign] = useState<Campaign | undefined>(undefined);
+
+  function openCreate() {
+    setEditCampaign(undefined);
+    setComposerOpen(true);
+  }
+
+  function openEdit(c: Campaign) {
+    if (c.status !== "draft") return;
+    setEditCampaign(c);
+    setComposerOpen(true);
+  }
 
   const smsCampaigns = campaigns.filter((c) => c.channel === "sms");
   const rows = smsCampaigns.filter(
@@ -46,7 +60,7 @@ export default function SmsPage() {
           </p>
         </div>
         <button
-          onClick={() => setComposerOpen(true)}
+          onClick={openCreate}
           className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" />
@@ -124,7 +138,11 @@ export default function SmsPage() {
               {rows.map((row) => {
                 const st = STATUS_META[row.status];
                 return (
-                  <tr key={row.id} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50">
+                  <tr
+                    key={row.id}
+                    onClick={() => openEdit(row)}
+                    className={cn("border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50", row.status === "draft" && "cursor-pointer")}
+                  >
                     <td className="py-3 pl-4">
                       <div className="flex items-center gap-2.5">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[color:var(--color-chip-click)]/10 text-[color:var(--color-chip-click)]">
@@ -169,7 +187,7 @@ export default function SmsPage() {
           : "SMS is a channel — audiences, segments and automation flows are shared with Campaigns. Connect an SMS provider (Twilio, Netgsm…) to send for real."}
       </div>
 
-      <SmsComposer open={composerOpen} onClose={() => setComposerOpen(false)} />
+      <SmsComposer open={composerOpen} onClose={() => setComposerOpen(false)} editCampaign={editCampaign} />
     </div>
   );
 }

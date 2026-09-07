@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Plus, Users, ArrowUpRight, UserPlus, Filter, MessageCircle, MessageSquare, ShieldCheck, ShieldOff } from "lucide-react";
+import { Search, Plus, Users, ArrowUpRight, UserPlus, Filter, MessageCircle, MessageSquare, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { AreaChart, SegmentedBar } from "@/components/app/charts";
 import { Customer360 } from "@/components/app/customer-360";
 import { useLang } from "@/components/i18n/language-provider";
+import { useStore } from "@/lib/store";
 import { cn, formatCompact, formatDate, initials } from "@/lib/utils";
 import {
-  lists,
-  segments,
-  subscribers,
   audienceMeta,
   growth,
   growthMeta,
@@ -24,9 +22,12 @@ const SUB_STATUS: Record<Subscriber["status"], { tr: string; en: string; tone: s
 
 export default function AudiencePage() {
   const { t, lang } = useLang();
+  const { lists, segments, subscribers } = useStore();
   const [query, setQuery] = useState("");
   const [listFilter, setListFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Subscriber | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [segmentOpen, setSegmentOpen] = useState(false);
 
   const rows = subscribers.filter(
     (s) =>
@@ -53,7 +54,10 @@ export default function AudiencePage() {
             {lang === "tr" ? "Listeler, segmentler ve aboneler — tek yerde." : "Lists, segments and subscribers — in one place."}
           </p>
         </div>
-        <button className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
+        <button
+          onClick={() => setAddOpen(true)}
+          className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+        >
           <UserPlus className="h-4 w-4" />
           {lang === "tr" ? "Abone ekle" : "Add subscriber"}
         </button>
@@ -122,7 +126,10 @@ export default function AudiencePage() {
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
         <div className="flex items-center justify-between border-b border-border p-4">
           <h3 className="font-display text-[15px] font-semibold tracking-tight">{lang === "tr" ? "Segmentler" : "Segments"}</h3>
-          <button className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-muted">
+          <button
+            onClick={() => setSegmentOpen(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-muted"
+          >
             <Plus className="h-3.5 w-3.5 text-muted-foreground" />
             {lang === "tr" ? "Segment oluştur" : "Create segment"}
           </button>
@@ -250,6 +257,205 @@ export default function AudiencePage() {
       </div>
 
       {selected && <Customer360 customer={selected} onClose={() => setSelected(null)} lang={lang} />}
+      {addOpen && <AddSubscriberModal lists={lists} lang={lang} onClose={() => setAddOpen(false)} />}
+      {segmentOpen && <CreateSegmentModal subscribers={subscribers} lang={lang} onClose={() => setSegmentOpen(false)} />}
     </div>
+  );
+}
+
+type ListLike = { id: string; name: { tr: string; en: string } };
+
+function AddSubscriberModal({ lists, lang, onClose }: { lists: ListLike[]; lang: "tr" | "en"; onClose: () => void }) {
+  const { addSubscriber } = useStore();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [listId, setListId] = useState(lists[0]?.id ?? "");
+  const [emailConsent, setEmailConsent] = useState(true);
+  const [smsConsent, setSmsConsent] = useState(false);
+  const [whatsappConsent, setWhatsappConsent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  function submit() {
+    if (!name.trim()) return setError(lang === "tr" ? "İsim gerekli." : "Name is required.");
+    const list = lists.find((l) => l.id === listId);
+    const result = addSubscriber({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      list: list ? list.name : { tr: "Tüm müşteriler", en: "All customers" },
+      status: "active",
+      joined: new Date().toISOString().slice(0, 10),
+      opens: 0,
+      ltv: 0,
+      aov: 0,
+      orders: 0,
+      lastPurchase: null,
+      emailConsent,
+      smsConsent,
+      whatsappConsent,
+      lastSms: null,
+      smsEngagement: 0,
+      lastWhatsapp: null,
+      whatsappEngagement: 0,
+    });
+    if (!result.ok) {
+      setError(
+        result.error === "invalid_email"
+          ? (lang === "tr" ? "Geçerli bir e-posta adresi gir." : "Enter a valid email address.")
+          : (lang === "tr" ? "Bu e-posta zaten kayıtlı." : "That email is already registered."),
+      );
+      return;
+    }
+    setError(null);
+    setSaved(true);
+    setTimeout(onClose, 700);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-pop" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-[16px] font-bold tracking-tight">{lang === "tr" ? "Abone ekle" : "Add subscriber"}</h2>
+          <button onClick={onClose} aria-label={lang === "tr" ? "Kapat" : "Close"} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="mt-4 space-y-3.5">
+          <ModalField label={lang === "tr" ? "Ad Soyad" : "Full name"}>
+            <input value={name} onChange={(e) => setName(e.target.value)} className={modalInputCls} />
+          </ModalField>
+          <ModalField label={lang === "tr" ? "E-posta" : "Email"}>
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="name@company.com" className={modalInputCls} />
+          </ModalField>
+          <ModalField label={lang === "tr" ? "Telefon" : "Phone"}>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+90 5xx xxx xx xx" className={modalInputCls} />
+          </ModalField>
+          <ModalField label={lang === "tr" ? "Liste" : "List"}>
+            <select value={listId} onChange={(e) => setListId(e.target.value)} className={modalInputCls}>
+              {lists.map((l) => (
+                <option key={l.id} value={l.id}>{l.name[lang]}</option>
+              ))}
+            </select>
+          </ModalField>
+          <div className="grid grid-cols-3 gap-2 text-[12.5px]">
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={emailConsent} onChange={(e) => setEmailConsent(e.target.checked)} /> Email</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} /> SMS</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={whatsappConsent} onChange={(e) => setWhatsappConsent(e.target.checked)} /> WhatsApp</label>
+          </div>
+          {error && <p className="text-[12.5px] font-medium text-destructive">{error}</p>}
+          {saved && <p className="text-[12.5px] font-medium text-success">{lang === "tr" ? "Abone eklendi." : "Subscriber added."}</p>}
+        </div>
+        <button
+          onClick={submit}
+          className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2.5 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <UserPlus className="h-4 w-4" />
+          {lang === "tr" ? "Ekle" : "Add"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type RuleField = "ltv_gte" | "orders_gte" | "email_consent" | "sms_consent" | "whatsapp_consent" | "status_active";
+
+const RULE_FIELDS: { id: RuleField; tr: string; en: string; needsValue: boolean }[] = [
+  { id: "ltv_gte", tr: "LTV en az", en: "LTV at least", needsValue: true },
+  { id: "orders_gte", tr: "Sipariş sayısı en az", en: "Orders at least", needsValue: true },
+  { id: "email_consent", tr: "Email onayı var", en: "Has email consent", needsValue: false },
+  { id: "sms_consent", tr: "SMS onayı var", en: "Has SMS consent", needsValue: false },
+  { id: "whatsapp_consent", tr: "WhatsApp onayı var", en: "Has WhatsApp consent", needsValue: false },
+  { id: "status_active", tr: "Durumu aktif", en: "Status is active", needsValue: false },
+];
+
+function matchesRule(s: Subscriber, field: RuleField, value: number): boolean {
+  switch (field) {
+    case "ltv_gte": return s.ltv >= value;
+    case "orders_gte": return s.orders >= value;
+    case "email_consent": return s.emailConsent;
+    case "sms_consent": return s.smsConsent;
+    case "whatsapp_consent": return s.whatsappConsent;
+    case "status_active": return s.status === "active";
+  }
+}
+
+function CreateSegmentModal({ subscribers, lang, onClose }: { subscribers: Subscriber[]; lang: "tr" | "en"; onClose: () => void }) {
+  const { addSegment } = useStore();
+  const [name, setName] = useState("");
+  const [field, setField] = useState<RuleField>("ltv_gte");
+  const [value, setValue] = useState(100);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const fieldMeta = RULE_FIELDS.find((f) => f.id === field)!;
+  const count = subscribers.filter((s) => matchesRule(s, field, value)).length;
+  const ruleLabel = fieldMeta.needsValue ? `${fieldMeta[lang]} ${value}` : fieldMeta[lang];
+
+  function submit() {
+    if (!name.trim()) return setError(lang === "tr" ? "Segment adı gerekli." : "Segment name is required.");
+    const result = addSegment({ name: { tr: name.trim(), en: name.trim() }, rule: { tr: ruleLabel, en: ruleLabel }, count });
+    if (!result.ok) {
+      setError(result.error === "duplicate_name" ? (lang === "tr" ? "Bu isimde bir liste/segment zaten var." : "A list/segment with this name already exists.") : (lang === "tr" ? "Geçerli bir ad gir." : "Enter a valid name."));
+      return;
+    }
+    setError(null);
+    setSaved(true);
+    setTimeout(onClose, 700);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-pop" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-[16px] font-bold tracking-tight">{lang === "tr" ? "Segment oluştur" : "Create segment"}</h2>
+          <button onClick={onClose} aria-label={lang === "tr" ? "Kapat" : "Close"} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="mt-4 space-y-3.5">
+          <ModalField label={lang === "tr" ? "Segment adı" : "Segment name"}>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={lang === "tr" ? "ör. Yüksek harcayanlar" : "e.g. Big spenders"} className={modalInputCls} />
+          </ModalField>
+          <ModalField label={lang === "tr" ? "Kural" : "Rule"}>
+            <select value={field} onChange={(e) => setField(e.target.value as RuleField)} className={modalInputCls}>
+              {RULE_FIELDS.map((f) => (
+                <option key={f.id} value={f.id}>{f[lang]}</option>
+              ))}
+            </select>
+          </ModalField>
+          {fieldMeta.needsValue && (
+            <ModalField label={lang === "tr" ? "Değer" : "Value"}>
+              <input type="number" min={0} value={value} onChange={(e) => setValue(Number(e.target.value))} className={modalInputCls} />
+            </ModalField>
+          )}
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Bu kuralla eşleşen müşteri" : "Customers matching this rule"}</p>
+            <p className="tnum mt-1 text-lg font-bold leading-none">{count.toLocaleString("en-US")}</p>
+          </div>
+          {error && <p className="text-[12.5px] font-medium text-destructive">{error}</p>}
+          {saved && <p className="text-[12.5px] font-medium text-success">{lang === "tr" ? "Segment oluşturuldu." : "Segment created."}</p>}
+        </div>
+        <button
+          onClick={submit}
+          className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2.5 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <Plus className="h-4 w-4" />
+          {lang === "tr" ? "Oluştur" : "Create"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const modalInputCls = "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+function ModalField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-[12.5px] font-medium text-foreground">{label}</span>
+      {children}
+    </label>
   );
 }

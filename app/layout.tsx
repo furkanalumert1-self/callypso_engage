@@ -7,6 +7,7 @@ import { Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/i18n/language-provider";
+import { StoreProvider } from "@/lib/store";
 import appConfig from "@/app.config";
 import { DEFAULT_LANG } from "@/lib/i18n/config";
 
@@ -50,7 +51,9 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-background text-foreground antialiased font-sans">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-          <LanguageProvider>{children}</LanguageProvider>
+          <LanguageProvider>
+            <StoreProvider>{children}</StoreProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

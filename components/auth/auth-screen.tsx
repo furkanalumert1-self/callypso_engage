@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
@@ -12,23 +12,88 @@ import { Input, Label } from "@/components/ui/input";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 
 /**
- * Login / signup with a DEMO BYPASS. Supabase isn't connected in this kit, so
- * submitting (or "Continue with demo") just drops you into the live demo
- * dashboard. Wire Supabase via /setup to make these forms do real auth.
+ * Login / signup — real accounts, backed by an in-memory user store (see
+ * lib/server/users.ts) and a signed session cookie checked by
+ * middleware.ts. No database is wired, so accounts reset if the server
+ * restarts; wire Supabase for durable, multi-instance accounts. "Continue
+ * with demo" logs in as a real seeded account (demo@demo.app) rather than
+ * faking a redirect.
  */
 export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
   const { ui, t, lang } = useLang();
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<"form" | "demo" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [nextPath, setNextPath] = useState("/dashboard");
 
-  function enter(e?: React.FormEvent) {
-    e?.preventDefault();
-    setLoading(true);
-    setTimeout(() => router.push("/dashboard"), 450);
-  }
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next) setNextPath(next);
+  }, []);
 
   const isLogin = mode === "login";
   const stats = appConfig.marketing.stats.slice(0, 3);
+
+  async function submitForm(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    const name = String(form.get("name") ?? "");
+
+    if (!email || !password) {
+      setError(lang === "tr" ? "E-posta ve şifre gerekli." : "Email and password are required.");
+      return;
+    }
+    if (!isLogin && password.length < 8) {
+      setError(lang === "tr" ? "Şifre en az 8 karakter olmalı." : "Password must be at least 8 characters.");
+      return;
+    }
+
+    setLoading("form");
+    try {
+      const res = await fetch(isLogin ? "/api/auth/login" : "/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(isLogin ? { email, password } : { email, password, name }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(errorMessage(data.error, lang));
+        setLoading(null);
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setError(lang === "tr" ? "Bağlantı hatası. Tekrar dene." : "Network error. Try again.");
+      setLoading(null);
+    }
+  }
+
+  async function continueDemo() {
+    setError(null);
+    setLoading("demo");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "demo@demo.app", password: "demodemo" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(lang === "tr" ? "Demo girişi başarısız oldu." : "Demo login failed.");
+        setLoading(null);
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setError(lang === "tr" ? "Bağlantı hatası. Tekrar dene." : "Network error. Try again.");
+      setLoading(null);
+    }
+  }
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
@@ -88,12 +153,12 @@ export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
             </h2>
           </div>
 
-          {/* Social (decorative in demo) */}
+          {/* Social (not wired — no OAuth provider connected in this kit) */}
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" onClick={enter} className="gap-2">
+            <Button variant="outline" disabled title={lang === "tr" ? "Google OAuth bağlı değil" : "Google OAuth not connected"} className="gap-2 opacity-50">
               <GoogleGlyph /> Google
             </Button>
-            <Button variant="outline" onClick={enter} className="gap-2">
+            <Button variant="outline" disabled title={lang === "tr" ? "GitHub OAuth bağlı değil" : "GitHub OAuth not connected"} className="gap-2 opacity-50">
               <GithubGlyph /> GitHub
             </Button>
           </div>
@@ -104,7 +169,7 @@ export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={enter} className="space-y-4">
+          <form onSubmit={submitForm} className="space-y-4">
             {!isLogin && (
               <div className="space-y-1.5">
                 <Label htmlFor="name">{ui.fullName}</Label>
@@ -119,18 +184,20 @@ export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
               <Label htmlFor="password">{ui.password}</Label>
               <Input id="password" name="password" type="password" placeholder="••••••••" defaultValue="demodemo" />
             </div>
-            <Button type="submit" disabled={loading} className="w-full gap-2">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {error && <p className="text-[12.5px] font-medium text-destructive">{error}</p>}
+            <Button type="submit" disabled={loading !== null} className="w-full gap-2">
+              {loading === "form" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isLogin ? ui.signIn : ui.getStarted}
-              {!loading && <ArrowRight className="h-4 w-4" />}
+              {loading !== "form" && <ArrowRight className="h-4 w-4" />}
             </Button>
           </form>
 
           <button
-            onClick={enter}
-            className="w-full rounded-lg border border-dashed border-border py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary cursor-pointer"
+            onClick={continueDemo}
+            disabled={loading !== null}
+            className="w-full rounded-lg border border-dashed border-border py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary cursor-pointer disabled:opacity-50"
           >
-            {ui.continueDemo} →
+            {loading === "demo" ? (lang === "tr" ? "Giriş yapılıyor…" : "Signing in…") : `${ui.continueDemo} →`}
           </button>
 
           <p className="rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
@@ -150,6 +217,19 @@ export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
       </section>
     </div>
   );
+}
+
+function errorMessage(code: string | undefined, lang: "tr" | "en"): string {
+  const map: Record<string, { tr: string; en: string }> = {
+    invalid_email: { tr: "Geçerli bir e-posta adresi gir.", en: "Enter a valid email address." },
+    weak_password: { tr: "Şifre en az 8 karakter olmalı.", en: "Password must be at least 8 characters." },
+    duplicate_email: { tr: "Bu e-posta zaten kayıtlı.", en: "That email is already registered." },
+    not_found: { tr: "Bu e-postayla kayıtlı hesap yok.", en: "No account with that email." },
+    invalid_password: { tr: "Şifre yanlış.", en: "Incorrect password." },
+    missing_fields: { tr: "E-posta ve şifre gerekli.", en: "Email and password are required." },
+  };
+  const m = code ? map[code] : undefined;
+  return m ? m[lang] : lang === "tr" ? "Bir şeyler ters gitti." : "Something went wrong.";
 }
 
 function GithubGlyph() {

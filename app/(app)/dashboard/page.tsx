@@ -21,13 +21,10 @@ import {
 } from "lucide-react";
 import { AreaChart, Funnel, MiniBars, SegmentedBar } from "@/components/app/charts";
 import { useLang } from "@/components/i18n/language-provider";
+import { useStore } from "@/lib/store";
 import { cn, formatUsd, formatCompact, formatRelative } from "@/lib/utils";
 import {
   channelStats,
-  campaigns,
-  automations,
-  lists,
-  segments,
   audienceMeta,
   growth,
   growthMeta,
@@ -62,6 +59,7 @@ function fmtDate(iso: string) {
 
 export default function DashboardPage() {
   const { t, lang } = useLang();
+  const { campaigns, automations, lists, segments } = useStore();
   const [selected, setSelected] = useState<string | null>("c1");
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [statusFilter, setStatusFilter] = useState<"all" | CampaignStatus>("all");

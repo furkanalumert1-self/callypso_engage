@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Send,
   Search,
   Filter,
-  Plus,
   Zap,
   Mail,
   MessageCircle,
@@ -14,13 +13,14 @@ import {
   ArrowUpRight,
   ArrowRight,
   MousePointerClick,
+  X,
+  LayoutTemplate,
 } from "lucide-react";
-import { MiniBars } from "@/components/app/charts";
-import { SmsComposer } from "@/components/app/sms-composer";
-import { WhatsappComposer } from "@/components/app/whatsapp-composer";
+import { MiniBars, Funnel } from "@/components/app/charts";
 import { useLang } from "@/components/i18n/language-provider";
+import { useStore } from "@/lib/store";
 import { cn, formatUsd } from "@/lib/utils";
-import { campaigns, type CampaignStatus, type Channel } from "@/lib/demo/data";
+import type { Campaign, CampaignStatus, Channel } from "@/lib/demo/data";
 
 const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string }> = {
   sent: { tr: "gönderildi", en: "sent", tone: "text-success bg-success/10" },
@@ -42,14 +42,22 @@ function fmtDate(iso: string) {
   return `${d.getUTCDate()} ${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`;
 }
 
+const CHANNEL_HUB: Record<Exclude<Channel, "email">, { href: string; tr: string; en: string }> = {
+  sms: { href: "/sms", tr: "SMS kanal merkezine git", en: "Go to the SMS channel hub" },
+  whatsapp: { href: "/whatsapp", tr: "WhatsApp kanal merkezine git", en: "Go to the WhatsApp channel hub" },
+};
+
 export default function CampaignsPage() {
   const { t, lang } = useLang();
+  const { campaigns } = useStore();
   const [statusFilter, setStatusFilter] = useState<"all" | CampaignStatus>("all");
   const [channelFilter, setChannelFilter] = useState<"all" | Channel>("all");
   const [query, setQuery] = useState("");
-  const [channelPickerOpen, setChannelPickerOpen] = useState(false);
-  const [smsComposerOpen, setSmsComposerOpen] = useState(false);
-  const [whatsappComposerOpen, setWhatsappComposerOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [reportCampaign, setReportCampaign] = useState<Campaign | null>(null);
 
   // Pre-filter by channel when arriving from a "View all" link on /sms or
   // /whatsapp (?channel=sms|whatsapp|email). Read directly off the URL
@@ -59,7 +67,18 @@ export default function CampaignsPage() {
     if (ch === "email" || ch === "sms" || ch === "whatsapp") setChannelFilter(ch);
   }, []);
 
-  const channelScoped = channelFilter === "all" ? campaigns : campaigns.filter((c) => c.channel === channelFilter);
+  const inDateRange = (iso: string) => {
+    const t = new Date(iso).getTime();
+    if (dateFrom && t < new Date(dateFrom).getTime()) return false;
+    if (dateTo && t > new Date(dateTo).getTime() + 86_400_000 - 1) return false;
+    return true;
+  };
+
+  const channelScoped = useMemo(
+    () => (channelFilter === "all" ? campaigns : campaigns.filter((c) => c.channel === channelFilter)).filter((c) => inDateRange(c.date)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [campaigns, channelFilter, dateFrom, dateTo],
+  );
   const rows = channelScoped.filter(
     (c) =>
       (statusFilter === "all" || c.status === statusFilter) &&
@@ -70,6 +89,8 @@ export default function CampaignsPage() {
 
   // Summary is scoped to the selected channel — "open rate" isn't a real metric
   // for SMS/WhatsApp (they don't track opens), so it swaps for delivery rate.
+  // Draft/scheduled campaigns contribute 0 sent/revenue by construction, so
+  // this never double-counts a campaign that hasn't gone out yet.
   const totalSent = channelScoped.reduce((s, c) => s + c.sent, 0);
   const totalRevenue = channelScoped.reduce((s, c) => s + c.revenue, 0);
   const sentCampaigns = channelScoped.filter((c) => c.sent > 0);
@@ -87,10 +108,11 @@ export default function CampaignsPage() {
     { l: lang === "tr" ? "Toplam gelir" : "Total revenue", v: formatUsd(totalRevenue), c: "var(--color-chip-revenue)" },
   ];
 
-  const CHANNEL_HUB: Record<Exclude<Channel, "email">, { href: string; tr: string; en: string }> = {
-    sms: { href: "/sms", tr: "SMS kanal merkezine git", en: "Go to the SMS channel hub" },
-    whatsapp: { href: "/whatsapp", tr: "WhatsApp kanal merkezine git", en: "Go to the WhatsApp channel hub" },
-  };
+  // Respects the active channel filter — was previously a hardcoded email
+  // campaign regardless of which channel was selected.
+  const topCampaign = [...sentCampaigns].sort((a, b) => b.revenue - a.revenue)[0] ?? null;
+
+  const dateActive = !!dateFrom || !!dateTo;
 
   return (
     <div className="mx-auto max-w-[1400px] animate-fade-in space-y-6">
@@ -99,43 +121,10 @@ export default function CampaignsPage() {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">{lang === "tr" ? "Kampanyalar" : "Campaigns"}</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {lang === "tr" ? "Bülten ve kampanyalarını tasarla, gönder ve ölç." : "Design, send and measure your newsletters and campaigns."}
+            {lang === "tr"
+              ? "Email, SMS ve WhatsApp performansını tek merkezden izle."
+              : "Track Email, SMS and WhatsApp performance from one place."}
           </p>
-        </div>
-        <div className="relative ml-auto">
-          <button
-            onClick={() => setChannelPickerOpen((v) => !v)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            {lang === "tr" ? "Kampanya oluştur" : "Create campaign"}
-          </button>
-          {channelPickerOpen && (
-            <div className="absolute right-0 top-full z-20 mt-2 w-56 rounded-xl border border-border bg-card p-1.5 shadow-pop">
-              <p className="label-mono px-2.5 pb-1 pt-1 text-muted-foreground">{lang === "tr" ? "Kanal seç" : "Choose channel"}</p>
-              <button
-                onClick={() => setChannelPickerOpen(false)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted"
-              >
-                <span className="grid h-7 w-7 place-items-center rounded-md bg-primary/10 text-primary"><Mail className="h-3.5 w-3.5" /></span>
-                Email
-              </button>
-              <button
-                onClick={() => { setChannelPickerOpen(false); setSmsComposerOpen(true); }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted"
-              >
-                <span className="grid h-7 w-7 place-items-center rounded-md bg-[color:var(--color-chip-click)]/10 text-[color:var(--color-chip-click)]"><MessageCircle className="h-3.5 w-3.5" /></span>
-                SMS
-              </button>
-              <button
-                onClick={() => { setChannelPickerOpen(false); setWhatsappComposerOpen(true); }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted"
-              >
-                <span className="grid h-7 w-7 place-items-center rounded-md bg-success/10 text-success"><MessageSquare className="h-3.5 w-3.5" /></span>
-                WhatsApp
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -199,10 +188,65 @@ export default function CampaignsPage() {
                 className="w-32 bg-transparent text-foreground placeholder:text-muted-foreground/70 focus:outline-none sm:w-44"
               />
             </div>
-            <button className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted">
-              <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-              {lang === "tr" ? "Filtre" : "Filter"}
-            </button>
+
+            {/* Şablonlar — links to each channel's own template library */}
+            <div className="relative">
+              <button
+                onClick={() => setTemplatesOpen((v) => !v)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <LayoutTemplate className="h-3.5 w-3.5 text-muted-foreground" />
+                {lang === "tr" ? "Şablonlar" : "Templates"}
+              </button>
+              {templatesOpen && (
+                <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-xl border border-border bg-card p-1.5 shadow-pop" onMouseLeave={() => setTemplatesOpen(false)}>
+                  <Link href="/email#templates" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted">
+                    <Mail className="h-3.5 w-3.5 text-primary" /> {lang === "tr" ? "Email şablonları" : "Email templates"}
+                  </Link>
+                  <Link href="/whatsapp#templates" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted">
+                    <MessageSquare className="h-3.5 w-3.5 text-success" /> {lang === "tr" ? "WhatsApp şablonları" : "WhatsApp templates"}
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Filtre — date range, applies immediately */}
+            <div className="relative">
+              <button
+                onClick={() => setFilterOpen((v) => !v)}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors",
+                  dateActive ? "border-primary/40 bg-primary/[0.06] text-primary" : "border-border bg-card text-foreground hover:bg-muted",
+                )}
+              >
+                <Filter className="h-3.5 w-3.5" />
+                {lang === "tr" ? "Filtre" : "Filter"}
+                {dateActive && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
+              </button>
+              {filterOpen && (
+                <div className="absolute right-0 top-full z-20 mt-2 w-72 space-y-3 rounded-xl border border-border bg-card p-3.5 shadow-pop">
+                  <p className="label-mono text-muted-foreground">{lang === "tr" ? "Tarih aralığı" : "Date range"}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-muted-foreground">{lang === "tr" ? "Başlangıç" : "From"}</span>
+                      <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-full rounded-lg border border-input bg-card px-2 text-[12.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-muted-foreground">{lang === "tr" ? "Bitiş" : "To"}</span>
+                      <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-full rounded-lg border border-input bg-card px-2 text-[12.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                  </div>
+                  {dateActive && (
+                    <button
+                      onClick={() => { setDateFrom(""); setDateTo(""); }}
+                      className="inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" /> {lang === "tr" ? "Temizle" : "Clear"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -243,7 +287,11 @@ export default function CampaignsPage() {
               {rows.map((row) => {
                 const st = STATUS_META[row.status];
                 return (
-                  <tr key={row.id} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50">
+                  <tr
+                    key={row.id}
+                    onClick={() => setReportCampaign(row)}
+                    className="cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50"
+                  >
                     <td className="py-3 pl-4">
                       <div className="flex items-center gap-2.5">
                         <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", row.type === "automation" ? "bg-[color:var(--color-chip-click)]/10 text-[color:var(--color-chip-click)]" : "bg-primary/10 text-primary")}>
@@ -262,7 +310,7 @@ export default function CampaignsPage() {
                     </td>
                     <td className="py-3 text-[13px] text-muted-foreground">{t(row.audience)}</td>
                     <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("en-US") : "—"}</span></td>
-                    <td className="py-3 text-right"><span className="tnum">{row.openRate > 0 ? `${row.openRate}%` : "—"}</span></td>
+                    <td className="py-3 text-right"><span className="tnum">{row.channel === "email" && row.openRate > 0 ? `${row.openRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum">{row.clickRate > 0 ? `${row.clickRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum font-medium text-success">{row.revenue > 0 ? formatUsd(row.revenue) : "—"}</span></td>
                     <td className="py-3 pr-4 text-right">
@@ -305,29 +353,102 @@ export default function CampaignsPage() {
             <Mail className="h-4 w-4 text-primary" />
             <h3 className="font-display text-[15px] font-semibold tracking-tight">{lang === "tr" ? "En iyi kampanya" : "Top campaign"}</h3>
           </div>
-          <p className="mt-3 text-[13px] font-semibold">Flash sale — 48h</p>
-          <p className="text-xs text-muted-foreground">⚡ 48 hours only: 25% off everything</p>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              { l: lang === "tr" ? "Açılma" : "Opens", v: "51.8%" },
-              { l: lang === "tr" ? "Tıklama" : "Clicks", v: "11.2%" },
-              { l: lang === "tr" ? "Gelir" : "Revenue", v: "$22.1K" },
-            ].map((m) => (
-              <div key={m.l} className="rounded-xl border border-border bg-muted/30 p-3">
-                <p className="tnum text-base font-bold leading-none">{m.v}</p>
-                <p className="mt-1 text-[10.5px] text-muted-foreground">{m.l}</p>
+          {topCampaign ? (
+            <>
+              <p className="mt-3 text-[13px] font-semibold">{topCampaign.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{topCampaign.channel === "email" ? topCampaign.subject : topCampaign.message}</p>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {[
+                  { l: topCampaign.channel === "email" ? (lang === "tr" ? "Açılma" : "Opens") : (lang === "tr" ? "Teslim" : "Delivered"), v: topCampaign.channel === "email" ? `${topCampaign.openRate}%` : `${Math.round((topCampaign.delivered / topCampaign.sent) * 100)}%` },
+                  { l: lang === "tr" ? "Tıklama" : "Clicks", v: `${topCampaign.clickRate}%` },
+                  { l: lang === "tr" ? "Gelir" : "Revenue", v: formatUsd(topCampaign.revenue) },
+                ].map((m) => (
+                  <div key={m.l} className="rounded-xl border border-border bg-muted/30 p-3">
+                    <p className="tnum text-base font-bold leading-none">{m.v}</p>
+                    <p className="mt-1 text-[10.5px] text-muted-foreground">{m.l}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <button className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground">
-            <MousePointerClick className="h-3.5 w-3.5" />
-            {lang === "tr" ? "Raporu aç" : "Open report"}
-          </button>
+              <button
+                onClick={() => setReportCampaign(topCampaign)}
+                className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <MousePointerClick className="h-3.5 w-3.5" />
+                {lang === "tr" ? "Raporu aç" : "Open report"}
+              </button>
+            </>
+          ) : (
+            <p className="mt-6 rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted-foreground">
+              {lang === "tr" ? "Bu filtrede henüz gönderilmiş kampanya yok." : "No sent campaigns in this filter yet."}
+            </p>
+          )}
         </div>
       </div>
 
-      <SmsComposer open={smsComposerOpen} onClose={() => setSmsComposerOpen(false)} />
-      <WhatsappComposer open={whatsappComposerOpen} onClose={() => setWhatsappComposerOpen(false)} />
+      {reportCampaign && <CampaignReportModal campaign={reportCampaign} lang={lang} onClose={() => setReportCampaign(null)} />}
+    </div>
+  );
+}
+
+function CampaignReportModal({ campaign, lang, onClose }: { campaign: Campaign; lang: "tr" | "en"; onClose: () => void }) {
+  const sent = campaign.sent || 1;
+  const steps = [
+    { label: lang === "tr" ? "Gönderildi" : "Sent", value: campaign.sent, pct: 100, color: "var(--seg-1)" },
+    { label: lang === "tr" ? "Teslim edildi" : "Delivered", value: campaign.delivered, pct: Math.round((campaign.delivered / sent) * 100), color: "var(--color-chip-deliver)" },
+    ...(campaign.channel === "email" ? [{ label: lang === "tr" ? "Açıldı" : "Opened", value: campaign.opened, pct: Math.round((campaign.opened / sent) * 100), color: "var(--color-chip-open)" }] : []),
+    { label: lang === "tr" ? "Tıklandı" : "Clicked", value: campaign.clicked, pct: Math.round((campaign.clicked / sent) * 100), color: "var(--color-chip-click)" },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-pop" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-[16px] font-bold tracking-tight">{lang === "tr" ? "Kampanya raporu" : "Campaign report"}</h2>
+          <button onClick={onClose} aria-label={lang === "tr" ? "Kapat" : "Close"} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3">
+          <p className="text-[13px] font-semibold leading-tight">{campaign.name}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{campaign.channel === "email" ? campaign.subject : campaign.message}</p>
+        </div>
+        <div className="mt-5">
+          {campaign.sent > 0 ? (
+            <Funnel steps={steps} />
+          ) : (
+            <p className="rounded-lg border border-dashed border-border py-4 text-center text-xs text-muted-foreground">
+              {lang === "tr" ? "Henüz gönderilmedi." : "Not sent yet."}
+            </p>
+          )}
+        </div>
+        {campaign.links.length > 0 && (
+          <div className="mt-5">
+            <p className="label-mono mb-2.5 text-muted-foreground">{lang === "tr" ? "Bağlantı ısı haritası" : "Link heatmap"}</p>
+            <div className="space-y-2">
+              {campaign.links.map((l) => (
+                <div key={l.label} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-[12.5px]">
+                  <span className="truncate">{l.label}</span>
+                  <span className="tnum shrink-0 font-semibold">{l.clicks.toLocaleString("en-US")}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Durum" : "Status"}</p>
+            <p className="mt-1 text-sm font-bold capitalize">{STATUS_META[campaign.status][lang]}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Tarih" : "Date"}</p>
+            <p className="mt-1 text-sm font-bold">{fmtDate(campaign.date)}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Gelir" : "Revenue"}</p>
+            <p className="mt-1 text-sm font-bold text-success">{campaign.revenue > 0 ? formatUsd(campaign.revenue) : "—"}</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
