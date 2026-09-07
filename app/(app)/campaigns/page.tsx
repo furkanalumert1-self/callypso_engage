@@ -54,7 +54,6 @@ export default function CampaignsPage() {
   const [channelFilter, setChannelFilter] = useState<"all" | Channel>("all");
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [reportCampaign, setReportCampaign] = useState<Campaign | null>(null);
@@ -189,26 +188,14 @@ export default function CampaignsPage() {
               />
             </div>
 
-            {/* Şablonlar — links to each channel's own template library */}
-            <div className="relative">
-              <button
-                onClick={() => setTemplatesOpen((v) => !v)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
-              >
-                <LayoutTemplate className="h-3.5 w-3.5 text-muted-foreground" />
-                {lang === "tr" ? "Şablonlar" : "Templates"}
-              </button>
-              {templatesOpen && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-xl border border-border bg-card p-1.5 shadow-pop" onMouseLeave={() => setTemplatesOpen(false)}>
-                  <Link href="/email#templates" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted">
-                    <Mail className="h-3.5 w-3.5 text-primary" /> {lang === "tr" ? "Email şablonları" : "Email templates"}
-                  </Link>
-                  <Link href="/whatsapp#templates" className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted">
-                    <MessageSquare className="h-3.5 w-3.5 text-success" /> {lang === "tr" ? "WhatsApp şablonları" : "WhatsApp templates"}
-                  </Link>
-                </div>
-              )}
-            </div>
+            {/* Şablonlar — the unified Templates tab (Email + SMS) */}
+            <Link
+              href="/templates"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <LayoutTemplate className="h-3.5 w-3.5 text-muted-foreground" />
+              {lang === "tr" ? "Şablonlar" : "Templates"}
+            </Link>
 
             {/* Filtre — date range, applies immediately */}
             <div className="relative">

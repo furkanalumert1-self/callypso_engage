@@ -56,6 +56,21 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
     setVariables({});
   }, [templateId]);
 
+  // The composer stays mounted (open just toggles rendering), so re-sync
+  // fields from props each time it opens rather than relying on the
+  // useState initializer, which only runs once at mount.
+  useEffect(() => {
+    if (!open) return;
+    setName(editCampaign?.name ?? "");
+    setTemplateId(editCampaign?.templateId ?? approvedTemplates[0]?.id ?? "");
+    setTestPhone("");
+    setTestSent(false);
+    setScheduleDate("");
+    setScheduleTime("");
+    setError(null);
+    setSavedMsg(null);
+  }, [open, editCampaign]);
+
   if (!open) return null;
 
   const audience = audiences.find((a) => a.id === audienceId) ?? audiences[0];

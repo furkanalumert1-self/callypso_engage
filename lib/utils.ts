@@ -6,10 +6,10 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** Default currency for this kit. The setup can switch this per project. */
-export const CURRENCY = "USD";
+export const CURRENCY = "TRY";
 
 export function formatMoney(amount: number, currency: string = CURRENCY) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("tr-TR", {
     style: "currency",
     currency,
     maximumFractionDigits: 0,
@@ -17,22 +17,22 @@ export function formatMoney(amount: number, currency: string = CURRENCY) {
 }
 
 export function formatNumber(n: number) {
-  return new Intl.NumberFormat("en-US").format(n);
+  return new Intl.NumberFormat("tr-TR").format(n);
 }
 
-/** Compact integer (e.g. 48 200 → "48.2K", 1 240 000 → "1.2M"). */
+/** Compact integer (e.g. 48 200 → "48,2 B", 1 240 000 → "1,2 Mn"). */
 export function formatCompact(n: number) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("tr-TR", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
 }
 
-/** USD amount, no decimals (e.g. 48200 → "$48,200"). */
+/** TRY amount, no decimals (e.g. 48200 → "₺48.200"). */
 export function formatUsd(amount: number) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("tr-TR", {
     style: "currency",
-    currency: "USD",
+    currency: "TRY",
     maximumFractionDigits: 0,
   }).format(amount);
 }
@@ -49,7 +49,7 @@ export function formatPercent(n: number, digits = 1) {
 export function formatDate(d: Date | string, opts?: Intl.DateTimeFormatOptions) {
   const date = typeof d === "string" ? new Date(d) : d;
   return new Intl.DateTimeFormat(
-    "en-US",
+    "tr-TR",
     opts ?? { day: "2-digit", month: "short", year: "numeric" },
   ).format(date);
 }

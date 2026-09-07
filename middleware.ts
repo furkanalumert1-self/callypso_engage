@@ -3,7 +3,7 @@ import { verifySession, SESSION_COOKIE } from "@/lib/server/session";
 
 /** Every (app) route is behind auth — checked here, server-side, before the
  * page renders, rather than trusting a client-side redirect. */
-const PROTECTED_PREFIXES = ["/dashboard", "/campaigns", "/email", "/sms", "/whatsapp", "/audience", "/automations", "/settings"];
+const PROTECTED_PREFIXES = ["/dashboard", "/campaigns", "/email", "/sms", "/whatsapp", "/audience", "/automations", "/settings", "/forms", "/templates", "/analytics", "/deliverability"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -22,5 +22,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/campaigns/:path*", "/email/:path*", "/sms/:path*", "/whatsapp/:path*", "/audience/:path*", "/automations/:path*", "/settings/:path*"],
+  matcher: ["/dashboard/:path*", "/campaigns/:path*", "/email/:path*", "/sms/:path*", "/whatsapp/:path*", "/audience/:path*", "/automations/:path*", "/settings/:path*", "/forms/:path*", "/templates/:path*", "/analytics/:path*", "/deliverability/:path*"],
 };

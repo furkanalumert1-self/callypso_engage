@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Search, Plus, ShieldCheck, ArrowUpRight, ArrowRight } from "lucide-react";
 import { SmsComposer } from "@/components/app/sms-composer";
@@ -23,19 +23,32 @@ function fmtDate(iso: string) {
 
 export default function SmsPage() {
   const { lang } = useLang();
-  const { campaigns, subscribers } = useStore();
+  const { campaigns, subscribers, smsTemplates } = useStore();
   const [query, setQuery] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
   const [editCampaign, setEditCampaign] = useState<Campaign | undefined>(undefined);
+  const [initialMessage, setInitialMessage] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const tplId = new URLSearchParams(window.location.search).get("template");
+    const tpl = tplId ? smsTemplates.find((t) => t.id === tplId) : undefined;
+    if (tpl) {
+      setInitialMessage(tpl.body);
+      setEditCampaign(undefined);
+      setComposerOpen(true);
+    }
+  }, []);
 
   function openCreate() {
     setEditCampaign(undefined);
+    setInitialMessage(undefined);
     setComposerOpen(true);
   }
 
   function openEdit(c: Campaign) {
     if (c.status !== "draft") return;
     setEditCampaign(c);
+    setInitialMessage(undefined);
     setComposerOpen(true);
   }
 
@@ -187,7 +200,12 @@ export default function SmsPage() {
           : "SMS is a channel — audiences, segments and automation flows are shared with Campaigns. Connect an SMS provider (Twilio, Netgsm…) to send for real."}
       </div>
 
-      <SmsComposer open={composerOpen} onClose={() => setComposerOpen(false)} editCampaign={editCampaign} />
+      <SmsComposer
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        editCampaign={editCampaign}
+        initialMessage={initialMessage}
+      />
     </div>
   );
 }

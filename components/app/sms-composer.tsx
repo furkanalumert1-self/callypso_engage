@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X, MessageCircle, Send, CalendarClock, FlaskConical, ShieldCheck, Save } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, genId, audienceOptions } from "@/lib/store";
@@ -19,7 +19,17 @@ function estimateSegments(message: string) {
   return Math.ceil(message.length / multi);
 }
 
-export function SmsComposer({ open, onClose, editCampaign }: { open: boolean; onClose: () => void; editCampaign?: Campaign }) {
+export function SmsComposer({
+  open,
+  onClose,
+  editCampaign,
+  initialMessage,
+}: {
+  open: boolean;
+  onClose: () => void;
+  editCampaign?: Campaign;
+  initialMessage?: string;
+}) {
   const { lang } = useLang();
   const { lists, segments, subscribers, addCampaign, updateCampaign, pushNotification } = useStore();
   const audiences = useMemo(() => audienceOptions(lists, segments, lang), [lists, segments, lang]);
@@ -27,14 +37,30 @@ export function SmsComposer({ open, onClose, editCampaign }: { open: boolean; on
 
   const [name, setName] = useState(editCampaign?.name ?? "");
   const [audienceId, setAudienceId] = useState(audiences[0]?.id ?? "");
-  const [sender, setSender] = useState(editCampaign?.senderId ?? "NORTHWIND");
-  const [message, setMessage] = useState(editCampaign?.message ?? "");
+  const [sender, setSender] = useState(editCampaign?.senderId ?? "URBANCASE");
+  const [message, setMessage] = useState(editCampaign?.message ?? initialMessage ?? "");
   const [testPhone, setTestPhone] = useState("");
   const [testSent, setTestSent] = useState(false);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  // The composer stays mounted (open just toggles rendering), so re-sync
+  // fields from props each time it opens rather than relying on the
+  // useState initializer, which only runs once at mount.
+  useEffect(() => {
+    if (!open) return;
+    setName(editCampaign?.name ?? "");
+    setSender(editCampaign?.senderId ?? "URBANCASE");
+    setMessage(editCampaign?.message ?? initialMessage ?? "");
+    setTestPhone("");
+    setTestSent(false);
+    setScheduleDate("");
+    setScheduleTime("");
+    setError(null);
+    setSavedMsg(null);
+  }, [open, editCampaign, initialMessage]);
 
   if (!open) return null;
 
@@ -164,7 +190,7 @@ export function SmsComposer({ open, onClose, editCampaign }: { open: boolean; on
             <input
               value={sender}
               onChange={(e) => setSender(e.target.value.toUpperCase().slice(0, 11))}
-              placeholder="NORTHWIND"
+              placeholder="URBANCASE"
               className="h-10 w-full rounded-lg border border-input bg-card px-3 font-mono text-sm uppercase placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </Field>

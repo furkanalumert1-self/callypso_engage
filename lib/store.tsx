@@ -19,11 +19,17 @@ import {
   lists as seedLists,
   segments as seedSegments,
   automations as seedAutomations,
+  forms as seedForms,
+  emailTemplates as seedEmailTemplates,
+  smsTemplates as seedSmsTemplates,
   type Campaign,
   type Subscriber,
   type AudienceList,
   type Segment,
   type Automation,
+  type EngageForm,
+  type EmailTemplate,
+  type SmsTemplate,
 } from "@/lib/demo/data";
 
 export interface NotificationItem {
@@ -39,6 +45,9 @@ interface StoreShape {
   lists: AudienceList[];
   segments: Segment[];
   automations: Automation[];
+  forms: EngageForm[];
+  emailTemplates: EmailTemplate[];
+  smsTemplates: SmsTemplate[];
   notifications: NotificationItem[];
 }
 
@@ -51,6 +60,9 @@ function seed(): StoreShape {
     lists: seedLists.map((l) => ({ ...l })),
     segments: seedSegments.map((s) => ({ ...s })),
     automations: seedAutomations.map((a) => ({ ...a, steps: a.steps.map((s) => ({ ...s })) })),
+    forms: seedForms.map((f) => ({ ...f })),
+    emailTemplates: seedEmailTemplates.map((t) => ({ ...t, blocks: t.blocks.map((b) => ({ ...b })) })),
+    smsTemplates: seedSmsTemplates.map((t) => ({ ...t })),
     notifications: [],
   };
 }
@@ -67,6 +79,18 @@ interface StoreApi extends StoreShape {
   addSegment: (s: Omit<Segment, "id">) => { ok: true; id: string } | { ok: false; error: string };
   addAutomation: (a: Automation) => void;
   updateAutomation: (id: string, patch: Partial<Automation>) => void;
+  addForm: (f: Omit<EngageForm, "id" | "views" | "submissions" | "updatedAt">) => string;
+  updateForm: (id: string, patch: Partial<EngageForm>) => void;
+  deleteForm: (id: string) => void;
+  duplicateForm: (id: string) => void;
+  addEmailTemplate: (t: Omit<EmailTemplate, "id" | "updatedAt">) => string;
+  updateEmailTemplate: (id: string, patch: Partial<EmailTemplate>) => void;
+  deleteEmailTemplate: (id: string) => void;
+  duplicateEmailTemplate: (id: string) => void;
+  addSmsTemplate: (t: Omit<SmsTemplate, "id" | "updatedAt">) => string;
+  updateSmsTemplate: (id: string, patch: Partial<SmsTemplate>) => void;
+  deleteSmsTemplate: (id: string) => void;
+  duplicateSmsTemplate: (id: string) => void;
   pushNotification: (text: string) => void;
   markNotificationsRead: () => void;
   resetDemoData: () => void;
@@ -143,6 +167,87 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       updateAutomation(id, patch) {
         setState((s) => ({ ...s, automations: s.automations.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
+      },
+
+      addForm(input) {
+        const id = genId("f");
+        const form: EngageForm = { ...input, id, views: 0, submissions: 0, updatedAt: new Date().toISOString().slice(0, 10) };
+        setState((s) => ({ ...s, forms: [form, ...s.forms] }));
+        return id;
+      },
+
+      updateForm(id, patch) {
+        setState((s) => ({
+          ...s,
+          forms: s.forms.map((f) => (f.id === id ? { ...f, ...patch, updatedAt: new Date().toISOString().slice(0, 10) } : f)),
+        }));
+      },
+
+      deleteForm(id) {
+        setState((s) => ({ ...s, forms: s.forms.filter((f) => f.id !== id) }));
+      },
+
+      duplicateForm(id) {
+        setState((s) => {
+          const src = s.forms.find((f) => f.id === id);
+          if (!src) return s;
+          const copy: EngageForm = { ...src, id: genId("f"), name: `${src.name} - Kopya`, views: 0, submissions: 0, updatedAt: new Date().toISOString().slice(0, 10) };
+          return { ...s, forms: [copy, ...s.forms] };
+        });
+      },
+
+      addEmailTemplate(input) {
+        const id = genId("et");
+        const tpl: EmailTemplate = { ...input, id, updatedAt: new Date().toISOString().slice(0, 10) };
+        setState((s) => ({ ...s, emailTemplates: [tpl, ...s.emailTemplates] }));
+        return id;
+      },
+
+      updateEmailTemplate(id, patch) {
+        setState((s) => ({
+          ...s,
+          emailTemplates: s.emailTemplates.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString().slice(0, 10) } : t)),
+        }));
+      },
+
+      deleteEmailTemplate(id) {
+        setState((s) => ({ ...s, emailTemplates: s.emailTemplates.filter((t) => t.id !== id) }));
+      },
+
+      duplicateEmailTemplate(id) {
+        setState((s) => {
+          const src = s.emailTemplates.find((t) => t.id === id);
+          if (!src) return s;
+          const copy: EmailTemplate = { ...src, id: genId("et"), name: `${src.name} - Kopya`, updatedAt: new Date().toISOString().slice(0, 10) };
+          return { ...s, emailTemplates: [copy, ...s.emailTemplates] };
+        });
+      },
+
+      addSmsTemplate(input) {
+        const id = genId("st");
+        const tpl: SmsTemplate = { ...input, id, updatedAt: new Date().toISOString().slice(0, 10) };
+        setState((s) => ({ ...s, smsTemplates: [tpl, ...s.smsTemplates] }));
+        return id;
+      },
+
+      updateSmsTemplate(id, patch) {
+        setState((s) => ({
+          ...s,
+          smsTemplates: s.smsTemplates.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString().slice(0, 10) } : t)),
+        }));
+      },
+
+      deleteSmsTemplate(id) {
+        setState((s) => ({ ...s, smsTemplates: s.smsTemplates.filter((t) => t.id !== id) }));
+      },
+
+      duplicateSmsTemplate(id) {
+        setState((s) => {
+          const src = s.smsTemplates.find((t) => t.id === id);
+          if (!src) return s;
+          const copy: SmsTemplate = { ...src, id: genId("st"), name: `${src.name} - Kopya`, updatedAt: new Date().toISOString().slice(0, 10) };
+          return { ...s, smsTemplates: [copy, ...s.smsTemplates] };
+        });
       },
 
       pushNotification(text) {

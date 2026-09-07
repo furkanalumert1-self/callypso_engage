@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, Search, Plus, ArrowUpRight, ArrowRight } from "lucide-react";
 import { EmailComposer } from "@/components/app/email-composer";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore } from "@/lib/store";
 import { cn, formatUsd } from "@/lib/utils";
-import { channelStats, emailTemplates, type CampaignStatus, type Campaign } from "@/lib/demo/data";
+import { channelStats, type CampaignStatus, type Campaign } from "@/lib/demo/data";
 
 const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string }> = {
   sent: { tr: "gönderildi", en: "sent", tone: "text-success bg-success/10" },
@@ -23,24 +23,42 @@ function fmtDate(iso: string) {
 
 export default function EmailPage() {
   const { lang } = useLang();
-  const { campaigns } = useStore();
+  const { campaigns, emailTemplates } = useStore();
   const [query, setQuery] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
   const [editCampaign, setEditCampaign] = useState<Campaign | undefined>(undefined);
+  const [initialTemplateId, setInitialTemplateId] = useState<string | undefined>(undefined);
 
   const emailCampaigns = campaigns.filter((c) => c.channel === "email");
   const rows = emailCampaigns.filter(
     (c) => !query || c.name.toLowerCase().includes(query.toLowerCase()) || c.subject.toLowerCase().includes(query.toLowerCase()),
   );
 
+  useEffect(() => {
+    const tpl = new URLSearchParams(window.location.search).get("template");
+    if (tpl) {
+      setInitialTemplateId(tpl);
+      setEditCampaign(undefined);
+      setComposerOpen(true);
+    }
+  }, []);
+
   function openCreate() {
     setEditCampaign(undefined);
+    setInitialTemplateId(undefined);
+    setComposerOpen(true);
+  }
+
+  function openWithTemplate(templateId: string) {
+    setEditCampaign(undefined);
+    setInitialTemplateId(templateId);
     setComposerOpen(true);
   }
 
   function openEdit(c: Campaign) {
     if (c.status === "draft") {
       setEditCampaign(c);
+      setInitialTemplateId(undefined);
       setComposerOpen(true);
     }
   }
@@ -95,7 +113,7 @@ export default function EmailPage() {
               <p className="text-[13px] font-semibold">{t.name}</p>
               <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{t.subject}</p>
               <button
-                onClick={openCreate}
+                onClick={() => openWithTemplate(t.id)}
                 className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
               >
                 {lang === "tr" ? "Bu şablonla oluştur" : "Create with this template"} <ArrowRight className="h-3 w-3" />
@@ -185,7 +203,12 @@ export default function EmailPage() {
         </div>
       </div>
 
-      <EmailComposer open={composerOpen} onClose={() => setComposerOpen(false)} editCampaign={editCampaign} />
+      <EmailComposer
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        editCampaign={editCampaign}
+        initialTemplateId={initialTemplateId}
+      />
     </div>
   );
 }

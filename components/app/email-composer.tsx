@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X, Mail, Send, CalendarClock, FlaskConical, Save } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, genId, audienceOptions } from "@/lib/store";
-import { emailTemplates, type EmailBlock, type Campaign } from "@/lib/demo/data";
+import type { EmailBlock, Campaign } from "@/lib/demo/data";
 
-function EmailBlockPreview({ block }: { block: EmailBlock }) {
+export function EmailBlockPreview({ block }: { block: EmailBlock }) {
   switch (block.kind) {
     case "logo":
       return (
@@ -51,23 +51,53 @@ function EmailBlockPreview({ block }: { block: EmailBlock }) {
   }
 }
 
-export function EmailComposer({ open, onClose, editCampaign }: { open: boolean; onClose: () => void; editCampaign?: Campaign }) {
+export function EmailComposer({
+  open,
+  onClose,
+  editCampaign,
+  initialTemplateId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  editCampaign?: Campaign;
+  initialTemplateId?: string;
+}) {
   const { lang } = useLang();
-  const { lists, segments, addCampaign, updateCampaign, pushNotification } = useStore();
+  const { lists, segments, emailTemplates, addCampaign, updateCampaign, pushNotification } = useStore();
   const audiences = useMemo(() => audienceOptions(lists, segments, lang), [lists, segments, lang]);
 
   const [name, setName] = useState(editCampaign?.name ?? "");
-  const [sender, setSender] = useState(editCampaign?.senderId ?? "Northwind <hello@northwind.co>");
+  const [sender, setSender] = useState(editCampaign?.senderId ?? "UrbanCase <merhaba@urbancase.com>");
   const [subject, setSubject] = useState(editCampaign?.subject ?? "");
   const [previewText, setPreviewText] = useState(editCampaign?.message ?? "");
   const [audienceId, setAudienceId] = useState(audiences[0]?.id ?? "");
-  const [templateId, setTemplateId] = useState(emailTemplates[0]?.id ?? "");
+  const [templateId, setTemplateId] = useState(initialTemplateId ?? emailTemplates[0]?.id ?? "");
   const [testEmail, setTestEmail] = useState("");
   const [testSent, setTestSent] = useState(false);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  // The composer stays mounted (open just toggles rendering), so re-sync
+  // fields from props each time it opens rather than relying on the
+  // useState initializer, which only runs once at mount.
+  useEffect(() => {
+    if (!open) return;
+    const id = initialTemplateId ?? emailTemplates[0]?.id ?? "";
+    const picked = emailTemplates.find((t) => t.id === id);
+    setName(editCampaign?.name ?? "");
+    setSender(editCampaign?.senderId ?? "UrbanCase <merhaba@urbancase.com>");
+    setSubject(editCampaign?.subject ?? (!editCampaign && initialTemplateId ? (picked?.subject ?? "") : ""));
+    setPreviewText(editCampaign?.message ?? (!editCampaign && initialTemplateId ? (picked?.previewText ?? "") : ""));
+    setTemplateId(id);
+    setTestEmail("");
+    setTestSent(false);
+    setScheduleDate("");
+    setScheduleTime("");
+    setError(null);
+    setSavedMsg(null);
+  }, [open, editCampaign, initialTemplateId, emailTemplates]);
 
   if (!open) return null;
 

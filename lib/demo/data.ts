@@ -109,33 +109,59 @@ export const whatsappTemplates: WhatsappTemplate[] = [
 
 /* ── Email template library ──────────────────────────────────────────────── */
 export type EmailBlock = { kind: "logo" | "hero" | "text" | "button" | "products" | "footer"; text?: string };
+export type TemplateLibraryCategory = "Hoş Geldin" | "Sepet" | "Win-back" | "Satış" | "VIP" | "Bilgilendirme" | "Satın Alma Sonrası";
 
 export interface EmailTemplate {
   id: string;
   name: string;
+  category: TemplateLibraryCategory;
+  updatedAt: string;
   subject: string;
   previewText: string;
   blocks: EmailBlock[];
+  /** Usable as a step inside an automation flow, not just a one-off campaign. */
+  usableInAutomation?: boolean;
 }
 
 export const emailTemplates: EmailTemplate[] = [
   {
     id: "et1",
-    name: "Newsletter",
-    subject: "Bu ayın öne çıkanları",
-    previewText: "Yeni gelenler, favoriler ve bir sürpriz seni bekliyor.",
+    name: "Hoş Geldin İndirimi",
+    category: "Hoş Geldin",
+    updatedAt: "2026-08-20",
+    subject: "Aramıza hoş geldin 👋",
+    previewText: "İlk siparişine özel %10 indirim hediyemiz.",
+    usableInAutomation: true,
     blocks: [
       { kind: "logo" },
-      { kind: "hero", text: "Bu Ayın Öne Çıkanları" },
-      { kind: "text", text: "Yeni gelen ürünler ve topluluğun favorileri — hepsi bu sayıda." },
-      { kind: "button", text: "Koleksiyonu gör" },
-      { kind: "products" },
+      { kind: "hero", text: "Hoş geldin 👋" },
+      { kind: "text", text: "Burada olduğun için mutluyuz. Teşekkür olarak ilk siparişine %10 indirim hazırladık." },
+      { kind: "button", text: "%10 indirimi kullan" },
       { kind: "footer" },
     ],
   },
   {
     id: "et2",
-    name: "Flash sale",
+    name: "Sepetini Unutma",
+    category: "Sepet",
+    updatedAt: "2026-08-14",
+    subject: "Bir şey unuttun galiba…",
+    previewText: "Sepetin seni bekliyor, tükenmeden tamamla.",
+    usableInAutomation: true,
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "Hâlâ düşünüyor musun?" },
+      { kind: "text", text: "Sepetin seni bekliyor. Tükenmeden siparişini tamamla." },
+      { kind: "button", text: "Sepete dön" },
+      { kind: "products" },
+      { kind: "footer" },
+    ],
+  },
+  {
+    id: "et3",
+    name: "Yeni Sezon",
+    category: "Satış",
+    updatedAt: "2026-07-30",
     subject: "⚡ Sınırlı süre: %25 indirim",
     previewText: "48 saat boyunca geçerli, kod gerekmez.",
     blocks: [
@@ -147,26 +173,103 @@ export const emailTemplates: EmailTemplate[] = [
     ],
   },
   {
-    id: "et3",
-    name: "Welcome",
-    subject: "Aramıza hoş geldin 👋",
-    previewText: "İlk siparişine özel %10 indirim hediyemiz.",
+    id: "et4",
+    name: "Seni Özledik",
+    category: "Win-back",
+    updatedAt: "2026-08-02",
+    subject: "Seni özledik 💜",
+    previewText: "Geri dönüşe özel %15 indirim hazırladık.",
+    usableInAutomation: true,
     blocks: [
       { kind: "logo" },
-      { kind: "hero", text: "Hoş geldin 👋" },
-      { kind: "text", text: "Burada olduğun için mutluyuz. Teşekkür olarak ilk siparişine %10 indirim hazırladık." },
-      { kind: "button", text: "%10 indirimi kullan" },
+      { kind: "hero", text: "Seni özledik 💜" },
+      { kind: "text", text: "Uzun zaman oldu. Geri dönüşünü kutlamak için %15 indirim hazırladık — koşulsuz." },
+      { kind: "button", text: "Geri dön" },
       { kind: "footer" },
     ],
+  },
+  {
+    id: "et5",
+    name: "VIP Müşteri",
+    category: "VIP",
+    updatedAt: "2026-08-25",
+    subject: "Sen VIP'sin 💜",
+    previewText: "Yeni koleksiyona 24 saat erken erişimin var.",
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "VIP erken erişim" },
+      { kind: "text", text: "VIP olduğun için teşekkürler. Yeni koleksiyona 24 saat önce sen eriş." },
+      { kind: "button", text: "Koleksiyonu keşfet" },
+      { kind: "footer" },
+    ],
+  },
+  {
+    id: "et6",
+    name: "Sipariş Sonrası Teşekkür",
+    category: "Satın Alma Sonrası",
+    updatedAt: "2026-08-05",
+    subject: "Siparişin için teşekkürler 🎉",
+    previewText: "Siparişin hazırlanıyor, kısa süre içinde kargoda.",
+    usableInAutomation: true,
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "Teşekkürler!" },
+      { kind: "text", text: "Siparişin alındı ve hazırlanıyor. Kargoya verildiğinde sana haber vereceğiz." },
+      { kind: "button", text: "Siparişimi takip et" },
+      { kind: "footer" },
+    ],
+  },
+];
+
+/* ── SMS template library ────────────────────────────────────────────────── */
+export interface SmsTemplate {
+  id: string;
+  name: string;
+  category: TemplateLibraryCategory;
+  updatedAt: string;
+  body: string;
+  usableInAutomation?: boolean;
+}
+
+export const smsTemplates: SmsTemplate[] = [
+  {
+    id: "st1",
+    name: "Sepet Hatırlatma",
+    category: "Sepet",
+    updatedAt: "2026-08-18",
+    body: "Hâlâ düşünüyor musun? Sepetin seni bekliyor — siparişini tamamla: urbc.co/sepet",
+    usableInAutomation: true,
+  },
+  {
+    id: "st2",
+    name: "Kargo Bilgilendirme",
+    category: "Bilgilendirme",
+    updatedAt: "2026-08-10",
+    body: "Siparişin kargoya verildi 📦 Takip için: urbc.co/takip",
+  },
+  {
+    id: "st3",
+    name: "VIP İndirimi",
+    category: "VIP",
+    updatedAt: "2026-08-22",
+    body: "Sen VIP'sin 💜 yeni koleksiyona herkesten 24 saat önce eriş: urbc.co/vip",
+  },
+  {
+    id: "st4",
+    name: "Win-back Mesajı",
+    category: "Win-back",
+    updatedAt: "2026-08-06",
+    body: "Seni özledik 💜 geri dönüşe özel %15 indirim: urbc.co/geri-don",
+    usableInAutomation: true,
   },
 ];
 
 export const campaigns: Campaign[] = [
   {
     id: "c1",
-    name: "June Newsletter",
+    name: "Haziran Bülteni",
     channel: "email",
-    subject: "☀️ Your summer edit is here — 6 picks inside",
+    subject: "☀️ Yaz seçkimiz burada — içeride 6 seçim",
     type: "campaign",
     audience: { tr: "Tüm müşteriler", en: "All customers" },
     sent: 47210,
@@ -179,25 +282,25 @@ export const campaigns: Campaign[] = [
     opened: 21594,
     clicked: 3926,
     links: [
-      { label: "Hero CTA — Shop the edit", clicks: 1840 },
-      { label: "Product: Linen tote", clicks: 902 },
-      { label: "Product: Sun hat", clicks: 611 },
-      { label: "Footer — Browse all", clicks: 573 },
+      { label: "Ana CTA — Seçkiyi incele", clicks: 1840 },
+      { label: "Ürün: Keten çanta", clicks: 902 },
+      { label: "Ürün: Güneş şapkası", clicks: 611 },
+      { label: "Alt bilgi — Tümünü gör", clicks: 573 },
     ],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "The Summer Edit" },
-      { kind: "text", text: "Six pieces we're reaching for all season. Light, easy, and ready to ship." },
-      { kind: "button", text: "Shop the edit" },
+      { kind: "hero", text: "Yaz Seçkisi" },
+      { kind: "text", text: "Bu sezon elimizden düşürmediğimiz altı parça. Hafif, kullanışlı ve kargoya hazır." },
+      { kind: "button", text: "Seçkiyi incele" },
       { kind: "products" },
       { kind: "footer" },
     ],
   },
   {
     id: "c2",
-    name: "Welcome series — Email 1",
+    name: "Hoş Geldin Serisi — E-posta 1",
     channel: "email",
-    subject: "Welcome to the family 👋 Here's 10% off",
+    subject: "Aramıza hoş geldin 👋 %10 indirim hediyemiz",
     type: "automation",
     audience: { tr: "İlk kez alıcılar", en: "First-time buyers" },
     sent: 3120,
@@ -210,23 +313,23 @@ export const campaigns: Campaign[] = [
     opened: 2139,
     clicked: 748,
     links: [
-      { label: "Claim 10% off", clicks: 612 },
-      { label: "Our story", clicks: 188 },
-      { label: "Best sellers", clicks: 144 },
+      { label: "%10 indirimi kullan", clicks: 612 },
+      { label: "Hikayemiz", clicks: 188 },
+      { label: "Çok satanlar", clicks: 144 },
     ],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "Welcome 👋" },
-      { kind: "text", text: "We're so glad you're here. As a thank you, here's 10% off your first order." },
-      { kind: "button", text: "Claim 10% off" },
+      { kind: "hero", text: "Hoş geldin 👋" },
+      { kind: "text", text: "Burada olduğun için çok mutluyuz. Teşekkür olarak ilk siparişine %10 indirim hazırladık." },
+      { kind: "button", text: "%10 indirimi kullan" },
       { kind: "footer" },
     ],
   },
   {
     id: "c3",
-    name: "Abandoned cart — Reminder",
+    name: "Sepetini Unutma",
     channel: "email",
-    subject: "You left something behind…",
+    subject: "Bir şey unuttun galiba…",
     type: "automation",
     audience: { tr: "Terk edilmiş sepet", en: "Abandoned cart" },
     sent: 1840,
@@ -239,23 +342,23 @@ export const campaigns: Campaign[] = [
     opened: 993,
     clicked: 342,
     links: [
-      { label: "Return to cart", clicks: 281 },
-      { label: "View item", clicks: 119 },
+      { label: "Sepete dön", clicks: 281 },
+      { label: "Ürünü gör", clicks: 119 },
     ],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "Still thinking it over?" },
-      { kind: "text", text: "Your cart is waiting. Complete your order before it sells out." },
-      { kind: "button", text: "Return to cart" },
+      { kind: "hero", text: "Hâlâ düşünüyor musun?" },
+      { kind: "text", text: "Sepetin seni bekliyor. Tükenmeden siparişini tamamla." },
+      { kind: "button", text: "Sepete dön" },
       { kind: "products" },
       { kind: "footer" },
     ],
   },
   {
     id: "c4",
-    name: "Flash sale — 48h",
+    name: "Hafta Sonu Fırsatı",
     channel: "email",
-    subject: "⚡ 48 hours only: 25% off everything",
+    subject: "⚡ Sadece 48 saat: her şeyde %25 indirim",
     type: "campaign",
     audience: { tr: "Yüksek LTV", en: "High LTV" },
     sent: 28400,
@@ -268,23 +371,23 @@ export const campaigns: Campaign[] = [
     opened: 14561,
     clicked: 3149,
     links: [
-      { label: "Shop the sale", clicks: 1980 },
-      { label: "New arrivals", clicks: 712 },
-      { label: "Footer — Unsubscribe", clicks: 41 },
+      { label: "İndirimi keşfet", clicks: 1980 },
+      { label: "Yeni gelenler", clicks: 712 },
+      { label: "Alt bilgi — Abonelikten çık", clicks: 41 },
     ],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "25% OFF — 48H ONLY" },
-      { kind: "text", text: "Our biggest sale of the season. No code needed — discount applied at checkout." },
-      { kind: "button", text: "Shop the sale" },
+      { kind: "hero", text: "%25 İNDİRİM — 48 SAAT" },
+      { kind: "text", text: "Sezonun en büyük indirimi. Kod gerekmez, indirim ödemede otomatik uygulanır." },
+      { kind: "button", text: "İndirimi keşfet" },
       { kind: "footer" },
     ],
   },
   {
     id: "c5",
-    name: "Product launch — The Field Bag",
+    name: "Sonbahar Koleksiyonu",
     channel: "email",
-    subject: "Meet The Field Bag 🎒 made to last",
+    subject: "Saha Çantası ile tanış 🎒 uzun ömürlü tasarım",
     type: "campaign",
     audience: { tr: "VIP segment", en: "VIP segment" },
     sent: 9120,
@@ -297,24 +400,24 @@ export const campaigns: Campaign[] = [
     opened: 5292,
     clicked: 1349,
     links: [
-      { label: "Shop The Field Bag", clicks: 884 },
-      { label: "See the story", clicks: 301 },
-      { label: "Reviews", clicks: 164 },
+      { label: "Saha Çantası'nı incele", clicks: 884 },
+      { label: "Hikayeyi oku", clicks: 301 },
+      { label: "Yorumlar", clicks: 164 },
     ],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "The Field Bag" },
-      { kind: "text", text: "Waxed canvas, brass hardware, a lifetime guarantee. Built for everywhere you go." },
-      { kind: "button", text: "Shop now" },
+      { kind: "hero", text: "Saha Çantası" },
+      { kind: "text", text: "Mumlu kanvas, pirinç aksam, ömür boyu garanti. Gittiğin her yer için tasarlandı." },
+      { kind: "button", text: "Şimdi incele" },
       { kind: "products" },
       { kind: "footer" },
     ],
   },
   {
     id: "c6",
-    name: "July Newsletter",
+    name: "Temmuz Bülteni",
     channel: "email",
-    subject: "Mid-year favorites + what's next",
+    subject: "Yılın ilk yarısının favorileri + sırada ne var",
     type: "campaign",
     audience: { tr: "Tüm müşteriler", en: "All customers" },
     sent: 0,
@@ -329,17 +432,17 @@ export const campaigns: Campaign[] = [
     links: [],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "Mid-year favorites" },
-      { kind: "text", text: "A round-up of everything you loved — and a sneak peek at what's coming." },
-      { kind: "button", text: "Read the edit" },
+      { kind: "hero", text: "Yılın ilk yarısının favorileri" },
+      { kind: "text", text: "Beğendiğin her şeyin özeti — ve yaklaşan yeniliklerden küçük bir ipucu." },
+      { kind: "button", text: "Seçkiyi oku" },
       { kind: "footer" },
     ],
   },
   {
     id: "c7",
-    name: "Win-back — We miss you",
+    name: "Seni Özledik",
     channel: "email",
-    subject: "We miss you 💜 here's 15% to come back",
+    subject: "Seni özledik 💜 geri dönüşe özel %15 indirim",
     type: "automation",
     audience: { tr: "Pasif müşteriler", en: "Inactive customers" },
     sent: 0,
@@ -354,20 +457,20 @@ export const campaigns: Campaign[] = [
     links: [],
     preview: [
       { kind: "logo" },
-      { kind: "hero", text: "We miss you 💜" },
-      { kind: "text", text: "It's been a while. Here's 15% off to welcome you back — no strings." },
-      { kind: "button", text: "Come back" },
+      { kind: "hero", text: "Seni özledik 💜" },
+      { kind: "text", text: "Uzun zaman oldu. Geri dönüşünü kutlamak için %15 indirim hazırladık — koşulsuz." },
+      { kind: "button", text: "Geri dön" },
       { kind: "footer" },
     ],
   },
   /* ── SMS campaigns ─────────────────────────────────────────────────────── */
   {
     id: "s1",
-    name: "Flash sale — SMS blast",
+    name: "Hafta Sonu Fırsatı — SMS",
     channel: "sms",
     subject: "",
-    message: "⚡ 48h only: 25% off everything at Northwind. Shop now: nrwnd.co/sale (Reply STOP to opt out)",
-    senderId: "NORTHWIND",
+    message: "⚡ Sadece 48 saat: UrbanCase'te her şeyde %25 indirim. Hemen alışveriş yap: urbc.co/indirim (Çıkmak için DUR yaz)",
+    senderId: "URBANCASE",
     type: "campaign",
     audience: { tr: "Yüksek LTV", en: "High LTV" },
     sent: 6210,
@@ -380,16 +483,16 @@ export const campaigns: Campaign[] = [
     opened: 0,
     clicked: 907,
     consentEligible: 6210,
-    links: [{ label: "nrwnd.co/sale", clicks: 907 }],
+    links: [{ label: "urbc.co/indirim", clicks: 907 }],
     preview: [],
   },
   {
     id: "s2",
-    name: "Abandoned cart — SMS nudge",
+    name: "Sepetini Unutma — SMS",
     channel: "sms",
     subject: "",
-    message: "Still thinking it over? Your cart is waiting — complete your order: nrwnd.co/cart",
-    senderId: "NORTHWIND",
+    message: "Hâlâ düşünüyor musun? Sepetin seni bekliyor — siparişini tamamla: urbc.co/sepet",
+    senderId: "URBANCASE",
     type: "automation",
     audience: { tr: "Terk edilmiş sepet", en: "Abandoned cart" },
     sent: 940,
@@ -402,16 +505,16 @@ export const campaigns: Campaign[] = [
     opened: 0,
     clicked: 200,
     consentEligible: 940,
-    links: [{ label: "nrwnd.co/cart", clicks: 200 }],
+    links: [{ label: "urbc.co/sepet", clicks: 200 }],
     preview: [],
   },
   {
     id: "s3",
-    name: "VIP early access — SMS",
+    name: "VIP Müşterilere Özel — SMS",
     channel: "sms",
     subject: "",
-    message: "You're VIP 💜 24h early access to our new drop before anyone else: nrwnd.co/vip",
-    senderId: "NORTHWIND",
+    message: "Sen VIP'sin 💜 yeni koleksiyona herkesten 24 saat önce eriş: urbc.co/vip",
+    senderId: "URBANCASE",
     type: "campaign",
     audience: { tr: "VIP segment", en: "VIP segment" },
     sent: 0,
@@ -430,10 +533,10 @@ export const campaigns: Campaign[] = [
   /* ── WhatsApp campaigns ────────────────────────────────────────────────── */
   {
     id: "w1",
-    name: "Abandoned cart — WhatsApp nudge",
+    name: "Sepetini Unutma — WhatsApp",
     channel: "whatsapp",
     subject: "",
-    message: "Merhaba Maria, sepetinde Linen tote seni bekliyor! Siparişini tamamla: nrwnd.co/cart",
+    message: "Merhaba Ayşe, sepetinde Keten Çanta seni bekliyor! Siparişini tamamla: urbc.co/sepet",
     templateId: "wt1",
     templateCategory: "marketing",
     type: "automation",
@@ -448,7 +551,7 @@ export const campaigns: Campaign[] = [
     opened: 1025,
     clicked: 293,
     consentEligible: 1180,
-    links: [{ label: "nrwnd.co/cart", clicks: 293 }],
+    links: [{ label: "urbc.co/sepet", clicks: 293 }],
     preview: [],
   },
   {
@@ -456,7 +559,7 @@ export const campaigns: Campaign[] = [
     name: "Sipariş kargoda — bildirim",
     channel: "whatsapp",
     subject: "",
-    message: "Siparişin kargoya verildi 📦 Takip için: nrwnd.co/track/10482",
+    message: "Siparişin kargoya verildi 📦 Takip için: urbc.co/takip/10482",
     templateId: "wt3",
     templateCategory: "utility",
     type: "automation",
@@ -471,15 +574,15 @@ export const campaigns: Campaign[] = [
     opened: 3820,
     clicked: 1294,
     consentEligible: 4120,
-    links: [{ label: "nrwnd.co/track", clicks: 1294 }],
+    links: [{ label: "urbc.co/takip", clicks: 1294 }],
     preview: [],
   },
   {
     id: "w3",
-    name: "VIP early access — WhatsApp",
+    name: "VIP Müşterilere Özel — WhatsApp",
     channel: "whatsapp",
     subject: "",
-    message: "Sen VIP'sin 💜 Yeni koleksiyona 24 saat erken erişimin var: nrwnd.co/vip",
+    message: "Sen VIP'sin 💜 Yeni koleksiyona 24 saat erken erişimin var: urbc.co/vip",
     templateId: "wt4",
     templateCategory: "marketing",
     type: "campaign",
@@ -658,6 +761,106 @@ export const segments: Segment[] = [
   { id: "seg-first-time", name: { tr: "İlk kez alıcı", en: "First-time Buyer" }, rule: { tr: "Tam olarak 1 sipariş", en: "Exactly 1 order" }, count: 9640 },
 ];
 
+/* ── Forms panel (popup / embedded / landing page signup forms) ─────────────── */
+export type FormType = "popup" | "embedded" | "landing";
+export type FormStatus = "active" | "draft" | "paused";
+
+export const FORM_TYPE_LABEL: Record<FormType, L> = {
+  popup: { tr: "Popup", en: "Popup" },
+  embedded: { tr: "Gömülü", en: "Embedded" },
+  landing: { tr: "Açılış Sayfası", en: "Landing Page" },
+};
+
+export const FORM_STATUS_LABEL: Record<FormStatus, L> = {
+  active: { tr: "Aktif", en: "Active" },
+  draft: { tr: "Taslak", en: "Draft" },
+  paused: { tr: "Durduruldu", en: "Paused" },
+};
+
+export interface EngageForm {
+  id: string;
+  name: string;
+  type: FormType;
+  status: FormStatus;
+  title: string;
+  description: string;
+  ctaText: string;
+  collectEmail: boolean;
+  collectPhone: boolean;
+  consentRequired: boolean;
+  targetSegmentId: string;
+  views: number;
+  submissions: number;
+  updatedAt: string;
+}
+
+export const forms: EngageForm[] = [
+  {
+    id: "f1",
+    name: "İlk Siparişe %10",
+    type: "popup",
+    status: "active",
+    title: "İlk siparişine %10 indirim",
+    description: "E-posta adresini bırak, %10 indirim kodun hemen gelsin.",
+    ctaText: "İndirimi al",
+    collectEmail: true,
+    collectPhone: false,
+    consentRequired: true,
+    targetSegmentId: "seg-first-time",
+    views: 84200,
+    submissions: 6120,
+    updatedAt: "2026-08-28",
+  },
+  {
+    id: "f2",
+    name: "Bültene Katıl",
+    type: "embedded",
+    status: "active",
+    title: "Bültenimize katıl",
+    description: "Yeni koleksiyonlardan ve kampanyalardan ilk sen haberdar ol.",
+    ctaText: "Katıl",
+    collectEmail: true,
+    collectPhone: false,
+    consentRequired: true,
+    targetSegmentId: "l1",
+    views: 51400,
+    submissions: 3840,
+    updatedAt: "2026-08-19",
+  },
+  {
+    id: "f3",
+    name: "VIP Liste Başvurusu",
+    type: "landing",
+    status: "draft",
+    title: "VIP listeye katıl",
+    description: "Erken erişim, özel indirimler ve daha fazlası için VIP listeye katıl.",
+    ctaText: "Başvur",
+    collectEmail: true,
+    collectPhone: true,
+    consentRequired: true,
+    targetSegmentId: "seg-vip",
+    views: 0,
+    submissions: 0,
+    updatedAt: "2026-09-02",
+  },
+  {
+    id: "f4",
+    name: "Sepet Hatırlatma İzni",
+    type: "popup",
+    status: "paused",
+    title: "Sepetini SMS ile hatırlatalım mı?",
+    description: "Telefon numaranı bırak, sepetini unuttuğunda sana haber verelim.",
+    ctaText: "Numaramı bırak",
+    collectEmail: false,
+    collectPhone: true,
+    consentRequired: true,
+    targetSegmentId: "seg-abandoned-cart",
+    views: 18900,
+    submissions: 940,
+    updatedAt: "2026-07-22",
+  },
+];
+
 /* ── Subscriber growth over time (area chart) ──────────────────────────────── */
 export const growth: { label: string; value: number }[] = [
   { label: "Jan", value: 38200 },
@@ -680,14 +883,106 @@ export const deliverability = {
   inbox: 96.4,
   spam: 0.6,
   bounce: 0.4,
-  domain: "callypsoengage.com",
+  domain: "urbancase.com",
+  emailDeliveryRate: 97.9,
+  smsDeliveryRate: 98.4,
   checks: [
-    { key: "spf", label: { tr: "SPF kaydı", en: "SPF record" } as L, ok: true },
-    { key: "dkim", label: { tr: "DKIM imzası", en: "DKIM signing" } as L, ok: true },
-    { key: "dmarc", label: { tr: "DMARC politikası", en: "DMARC policy" } as L, ok: true },
-    { key: "warmup", label: { tr: "IP ısınması", en: "IP warm-up" } as L, ok: false },
+    {
+      key: "spf",
+      label: { tr: "SPF kaydı", en: "SPF record" } as L,
+      ok: true,
+      status: { tr: "Doğrulandı", en: "Verified" } as L,
+      detail: { tr: "Gönderen sunucular urbancase.com adına yetkilendirildi.", en: "Sending servers are authorized for urbancase.com." } as L,
+      lastChecked: "2026-09-06T08:00:00Z",
+    },
+    {
+      key: "dkim",
+      label: { tr: "DKIM imzası", en: "DKIM signing" } as L,
+      ok: true,
+      status: { tr: "Doğrulandı", en: "Verified" } as L,
+      detail: { tr: "Giden e-postalar DKIM anahtarıyla imzalanıyor.", en: "Outgoing email is signed with the DKIM key." } as L,
+      lastChecked: "2026-09-06T08:00:00Z",
+    },
+    {
+      key: "dmarc",
+      label: { tr: "DMARC politikası", en: "DMARC policy" } as L,
+      ok: true,
+      status: { tr: "Doğrulandı", en: "Verified" } as L,
+      detail: { tr: "Politika: quarantine, %100 uygulanıyor.", en: "Policy: quarantine, applied at 100%." } as L,
+      lastChecked: "2026-09-06T08:00:00Z",
+    },
+    {
+      key: "warmup",
+      label: { tr: "IP ısınması", en: "IP warm-up" } as L,
+      ok: false,
+      status: { tr: "Uyarı", en: "Warning" } as L,
+      detail: { tr: "Yeni gönderim IP'si ısınma aşamasında — hacmi kademeli artırın.", en: "The new sending IP is still warming up — ramp volume gradually." } as L,
+      lastChecked: "2026-09-06T08:00:00Z",
+    },
   ],
 };
+
+export interface ProviderStat {
+  provider: string;
+  channel: "email" | "sms";
+  sent: number;
+  delivered: number;
+  inbox: number;
+  spam: number;
+  bounce: number;
+}
+
+export const providerStats: ProviderStat[] = [
+  { provider: "Gmail", channel: "email", sent: 41200, delivered: 40680, inbox: 39120, spam: 320, bounce: 200 },
+  { provider: "Outlook", channel: "email", sent: 18900, delivered: 18410, inbox: 17640, spam: 210, bounce: 280 },
+  { provider: "Yahoo", channel: "email", sent: 6200, delivered: 5980, inbox: 5710, spam: 140, bounce: 80 },
+  { provider: "Diğer", channel: "email", sent: 4210, delivered: 4090, inbox: 3920, spam: 60, bounce: 60 },
+  { provider: "Turkcell", channel: "sms", sent: 5480, delivered: 5390, inbox: 5390, spam: 0, bounce: 90 },
+  { provider: "Vodafone", channel: "sms", sent: 4120, delivered: 4048, inbox: 4048, spam: 0, bounce: 72 },
+  { provider: "Türk Telekom", channel: "sms", sent: 3040, delivered: 2984, inbox: 2984, spam: 0, bounce: 56 },
+];
+
+export type DeliveryStatus = "delivered" | "opened" | "clicked" | "bounced" | "failed" | "spam";
+
+export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, L> = {
+  delivered: { tr: "Teslim Edildi", en: "Delivered" },
+  opened: { tr: "Açıldı", en: "Opened" },
+  clicked: { tr: "Tıklandı", en: "Clicked" },
+  bounced: { tr: "Geri Döndü", en: "Bounced" },
+  failed: { tr: "Başarısız", en: "Failed" },
+  spam: { tr: "Spam", en: "Spam" },
+};
+
+export interface DeliveryLog {
+  id: string;
+  recipient: string;
+  customerName: string;
+  channel: Channel;
+  campaign: string;
+  status: DeliveryStatus;
+  provider: string;
+  messageId: string;
+  sentAt: string;
+  deliveredAt: string | null;
+  openedAt: string | null;
+  clickedAt: string | null;
+  errorReason: L | null;
+}
+
+export const deliveryLogs: DeliveryLog[] = [
+  { id: "dl1", recipient: "ayse.yilmaz@gmail.com", customerName: "Ayşe Yılmaz", channel: "email", campaign: "Haziran Bülteni", status: "clicked", provider: "Gmail", messageId: "msg_9f2a1c", sentAt: "2026-06-11T09:00:04Z", deliveredAt: "2026-06-11T09:00:11Z", openedAt: "2026-06-11T09:32:00Z", clickedAt: "2026-06-11T09:32:40Z", errorReason: null },
+  { id: "dl2", recipient: "mehmet.kaya@gmail.com", customerName: "Mehmet Kaya", channel: "email", campaign: "Haziran Bülteni", status: "opened", provider: "Gmail", messageId: "msg_7b3d2e", sentAt: "2026-06-11T09:00:05Z", deliveredAt: "2026-06-11T09:00:12Z", openedAt: "2026-06-11T10:02:00Z", clickedAt: null, errorReason: null },
+  { id: "dl3", recipient: "elif.demir@outlook.com", customerName: "Elif Demir", channel: "email", campaign: "Hafta Sonu Fırsatı", status: "bounced", provider: "Outlook", messageId: "msg_1a9c44", sentAt: "2026-06-07T14:00:03Z", deliveredAt: null, openedAt: null, clickedAt: null, errorReason: { tr: "Kalıcı hata: posta kutusu bulunamadı (550)", en: "Hard bounce: mailbox not found (550)" } },
+  { id: "dl4", recipient: "can.aydin@yahoo.com", customerName: "Can Aydın", channel: "email", campaign: "Hafta Sonu Fırsatı", status: "spam", provider: "Yahoo", messageId: "msg_44dd21", sentAt: "2026-06-07T14:00:05Z", deliveredAt: "2026-06-07T14:00:14Z", openedAt: null, clickedAt: null, errorReason: { tr: "Alıcının spam klasörüne düştü", en: "Landed in the recipient's spam folder" } },
+  { id: "dl5", recipient: "zeynep.sahin@gmail.com", customerName: "Zeynep Şahin", channel: "sms", campaign: "Hafta Sonu Fırsatı — SMS", status: "clicked", provider: "Turkcell", messageId: "msg_sms_88a1", sentAt: "2026-06-07T15:00:02Z", deliveredAt: "2026-06-07T15:00:06Z", openedAt: null, clickedAt: "2026-06-07T15:12:00Z", errorReason: null },
+  { id: "dl6", recipient: "burak.arslan@gmail.com", customerName: "Burak Arslan", channel: "sms", campaign: "Hafta Sonu Fırsatı — SMS", status: "failed", provider: "Vodafone", messageId: "msg_sms_2c91", sentAt: "2026-06-07T15:00:03Z", deliveredAt: null, openedAt: null, clickedAt: null, errorReason: { tr: "Operatör hattı geçici olarak ulaşılamaz durumda", en: "Carrier line temporarily unreachable" } },
+  { id: "dl7", recipient: "irem.ozkan@gmail.com", customerName: "İrem Özkan", channel: "whatsapp", campaign: "VIP Müşterilere Özel — WhatsApp", status: "opened", provider: "Meta Cloud API", messageId: "wamid.dl7", sentAt: "2026-06-13T07:39:40Z", deliveredAt: "2026-06-13T07:39:48Z", openedAt: "2026-06-13T07:40:00Z", clickedAt: null, errorReason: null },
+  { id: "dl8", recipient: "mert.yildiz@gmail.com", customerName: "Mert Yıldız", channel: "whatsapp", campaign: "Sepetini Unutma — WhatsApp", status: "delivered", provider: "Meta Cloud API", messageId: "wamid.dl8", sentAt: "2026-06-13T02:15:00Z", deliveredAt: "2026-06-13T02:15:09Z", openedAt: null, clickedAt: null, errorReason: null },
+  { id: "dl9", recipient: "selin.koc@hotmail.com", customerName: "Selin Koç", channel: "email", campaign: "Sonbahar Koleksiyonu", status: "delivered", provider: "Outlook", messageId: "msg_9c7b10", sentAt: "2026-06-03T10:00:02Z", deliveredAt: "2026-06-03T10:00:09Z", openedAt: null, clickedAt: null, errorReason: null },
+  { id: "dl10", recipient: "emre.celik@gmail.com", customerName: "Emre Çelik", channel: "email", campaign: "Sonbahar Koleksiyonu", status: "clicked", provider: "Gmail", messageId: "msg_3fa671", sentAt: "2026-06-03T10:00:03Z", deliveredAt: "2026-06-03T10:00:10Z", openedAt: "2026-06-03T10:05:00Z", clickedAt: "2026-06-03T12:15:00Z", errorReason: null },
+  { id: "dl11", recipient: "deniz.aksoy@outlook.com", customerName: "Deniz Aksoy", channel: "sms", campaign: "Sepetini Unutma — SMS", status: "delivered", provider: "Türk Telekom", messageId: "msg_sms_77b4", sentAt: "2026-06-13T00:00:04Z", deliveredAt: "2026-06-13T00:00:09Z", openedAt: null, clickedAt: null, errorReason: null },
+  { id: "dl12", recipient: "berk.yalcin@gmail.com", customerName: "Berk Yalçın", channel: "whatsapp", campaign: "Sipariş kargoda — bildirim", status: "clicked", provider: "Meta Cloud API", messageId: "wamid.dl12", sentAt: "2026-06-12T11:00:02Z", deliveredAt: "2026-06-12T11:00:08Z", openedAt: "2026-06-12T11:04:00Z", clickedAt: "2026-06-12T11:06:00Z", errorReason: null },
+];
 
 /* ── Recent activity feed ──────────────────────────────────────────────────── */
 export interface DActivity {
@@ -700,11 +995,11 @@ export interface DActivity {
 }
 
 export const activity: DActivity[] = [
-  { id: "a1", who: "June Newsletter", action: { tr: "gönderildi:", en: "sent to" }, target: "47,210", at: "2026-06-13T09:12:00Z", tone: "success" },
-  { id: "a2", who: "Maria Gomez", action: { tr: "VIP segmentine girdi", en: "entered segment" }, target: "VIP", at: "2026-06-13T08:40:00Z", tone: "info" },
-  { id: "a3", who: "Abandoned Cart (SMS)", action: { tr: "dönüştürdü:", en: "converted" }, target: "$129.00", at: "2026-06-13T07:20:00Z", tone: "success" },
-  { id: "a4", who: "Deliverability", action: { tr: "uyardı:", en: "flagged" }, target: "IP warm-up pending", at: "2026-06-12T22:05:00Z", tone: "warning" },
-  { id: "a5", who: "Flash sale — SMS blast", action: { tr: "geliri:", en: "earned" }, target: "$5,920", at: "2026-06-12T18:48:00Z", tone: "neutral" },
+  { id: "a1", who: "Haziran Bülteni", action: { tr: "gönderildi:", en: "sent to" }, target: "47.210", at: "2026-06-13T09:12:00Z", tone: "success" },
+  { id: "a2", who: "Ayşe Yılmaz", action: { tr: "VIP segmentine girdi", en: "entered segment" }, target: "VIP", at: "2026-06-13T08:40:00Z", tone: "info" },
+  { id: "a3", who: "Terk Edilen Sepet (SMS)", action: { tr: "dönüştürdü:", en: "converted" }, target: "₺129,00", at: "2026-06-13T07:20:00Z", tone: "success" },
+  { id: "a4", who: "Teslimat", action: { tr: "uyardı:", en: "flagged" }, target: "IP ısınması bekliyor", at: "2026-06-12T22:05:00Z", tone: "warning" },
+  { id: "a5", who: "Hafta Sonu Fırsatı — SMS", action: { tr: "geliri:", en: "earned" }, target: "₺5.920", at: "2026-06-12T18:48:00Z", tone: "neutral" },
 ];
 
 /* ── Behavioral events (Customer 360 timeline) ──────────────────────────────── */
@@ -742,24 +1037,24 @@ export interface CustomerEvent {
 }
 
 export const customerEvents: CustomerEvent[] = [
-  { id: "e1", subscriberId: "u1", kind: "purchase_completed", detail: "$412.00 · Order #10482", at: "2026-06-12T14:20:00Z" },
-  { id: "e2", subscriberId: "u1", kind: "email_clicked", detail: "Flash sale — 48h", at: "2026-06-11T09:32:00Z" },
-  { id: "e3", subscriberId: "u1", kind: "sms_clicked", detail: "VIP early access — SMS", at: "2026-06-10T08:05:00Z" },
-  { id: "e4", subscriberId: "u1", kind: "product_viewed", detail: "The Field Bag", at: "2026-06-09T19:44:00Z" },
-  { id: "e5", subscriberId: "u2", kind: "add_to_cart", detail: "Linen tote · $89.00", at: "2026-06-13T02:10:00Z" },
-  { id: "e6", subscriberId: "u2", kind: "checkout_started", detail: "Cart total $89.00", at: "2026-06-13T02:14:00Z" },
-  { id: "e7", subscriberId: "u2", kind: "email_opened", detail: "June Newsletter", at: "2026-06-11T10:02:00Z" },
-  { id: "e8", subscriberId: "u3", kind: "purchase_completed", detail: "$540.00 · Order #10391", at: "2026-05-19T11:00:00Z" },
-  { id: "e9", subscriberId: "u3", kind: "email_clicked", detail: "Product launch — The Field Bag", at: "2026-06-03T12:15:00Z" },
-  { id: "e10", subscriberId: "u4", kind: "product_viewed", detail: "Sun hat", at: "2026-05-02T16:20:00Z" },
-  { id: "e11", subscriberId: "u5", kind: "purchase_completed", detail: "$731.00 · Order #10502 (lifetime)", at: "2026-06-08T13:40:00Z" },
-  { id: "e12", subscriberId: "u5", kind: "sms_clicked", detail: "Flash sale — SMS blast", at: "2026-06-07T15:12:00Z" },
-  { id: "e13", subscriberId: "u5", kind: "email_opened", detail: "VIP segment — Product launch", at: "2026-06-03T10:05:00Z" },
-  { id: "e14", subscriberId: "u6", kind: "add_to_cart", detail: "Best sellers bundle · $64.00", at: "2026-06-01T09:00:00Z" },
-  { id: "e15", subscriberId: "u7", kind: "checkout_started", detail: "Cart total $119.00", at: "2026-03-22T08:00:00Z" },
-  { id: "e16", subscriberId: "u1", kind: "whatsapp_read", detail: "VIP early access — WhatsApp", at: "2026-06-13T07:40:00Z" },
-  { id: "e17", subscriberId: "u2", kind: "whatsapp_clicked", detail: "Abandoned cart — WhatsApp nudge", at: "2026-06-13T03:05:00Z" },
-  { id: "e18", subscriberId: "u5", kind: "whatsapp_clicked", detail: "VIP early access — WhatsApp", at: "2026-06-13T08:12:00Z" },
+  { id: "e1", subscriberId: "u1", kind: "purchase_completed", detail: "₺412,00 · Sipariş #10482", at: "2026-06-12T14:20:00Z" },
+  { id: "e2", subscriberId: "u1", kind: "email_clicked", detail: "Hafta Sonu Fırsatı", at: "2026-06-11T09:32:00Z" },
+  { id: "e3", subscriberId: "u1", kind: "sms_clicked", detail: "VIP Müşterilere Özel — SMS", at: "2026-06-10T08:05:00Z" },
+  { id: "e4", subscriberId: "u1", kind: "product_viewed", detail: "Saha Çantası", at: "2026-06-09T19:44:00Z" },
+  { id: "e5", subscriberId: "u2", kind: "add_to_cart", detail: "Keten çanta · ₺89,00", at: "2026-06-13T02:10:00Z" },
+  { id: "e6", subscriberId: "u2", kind: "checkout_started", detail: "Sepet toplamı ₺89,00", at: "2026-06-13T02:14:00Z" },
+  { id: "e7", subscriberId: "u2", kind: "email_opened", detail: "Haziran Bülteni", at: "2026-06-11T10:02:00Z" },
+  { id: "e8", subscriberId: "u3", kind: "purchase_completed", detail: "₺540,00 · Sipariş #10391", at: "2026-05-19T11:00:00Z" },
+  { id: "e9", subscriberId: "u3", kind: "email_clicked", detail: "Sonbahar Koleksiyonu", at: "2026-06-03T12:15:00Z" },
+  { id: "e10", subscriberId: "u4", kind: "product_viewed", detail: "Güneş şapkası", at: "2026-05-02T16:20:00Z" },
+  { id: "e11", subscriberId: "u5", kind: "purchase_completed", detail: "₺731,00 · Sipariş #10502 (yaşam boyu)", at: "2026-06-08T13:40:00Z" },
+  { id: "e12", subscriberId: "u5", kind: "sms_clicked", detail: "Hafta Sonu Fırsatı — SMS", at: "2026-06-07T15:12:00Z" },
+  { id: "e13", subscriberId: "u5", kind: "email_opened", detail: "VIP segment — Sonbahar Koleksiyonu", at: "2026-06-03T10:05:00Z" },
+  { id: "e14", subscriberId: "u6", kind: "add_to_cart", detail: "Çok satanlar paketi · ₺64,00", at: "2026-06-01T09:00:00Z" },
+  { id: "e15", subscriberId: "u7", kind: "checkout_started", detail: "Sepet toplamı ₺119,00", at: "2026-03-22T08:00:00Z" },
+  { id: "e16", subscriberId: "u1", kind: "whatsapp_read", detail: "VIP Müşterilere Özel — WhatsApp", at: "2026-06-13T07:40:00Z" },
+  { id: "e17", subscriberId: "u2", kind: "whatsapp_clicked", detail: "Sepetini Unutma — WhatsApp", at: "2026-06-13T03:05:00Z" },
+  { id: "e18", subscriberId: "u5", kind: "whatsapp_clicked", detail: "VIP Müşterilere Özel — WhatsApp", at: "2026-06-13T08:12:00Z" },
 ];
 
 /* ── Top customers (audience page table + Customer 360) ────────────────────── */
@@ -786,13 +1081,26 @@ export interface Subscriber {
 }
 
 export const subscribers: Subscriber[] = [
-  { id: "u1", name: "Maria Gomez", email: "maria@northwind.co", phone: "+90 532 111 2233", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-02-11", opens: 84, ltv: 412, aov: 103, orders: 4, lastPurchase: "2026-06-12", emailConsent: true, smsConsent: true, lastSms: "2026-06-10T08:05:00Z", smsEngagement: 62, whatsappConsent: true, lastWhatsapp: "2026-06-13T07:40:00Z", whatsappEngagement: 81 },
-  { id: "u2", name: "Liam Chen", email: "liam@parable.io", phone: "+90 533 222 3344", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-04-02", opens: 61, ltv: 289, aov: 96, orders: 3, lastPurchase: "2026-05-28", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: "2026-06-13T03:05:00Z", whatsappEngagement: 54 },
-  { id: "u3", name: "Nadia Park", email: "nadia@formwork.studio", phone: "+90 534 333 4455", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-05-19", opens: 73, ltv: 540, aov: 135, orders: 4, lastPurchase: "2026-05-19", emailConsent: true, smsConsent: true, lastSms: "2026-04-02T09:00:00Z", smsEngagement: 41, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
-  { id: "u4", name: "Tom Reilly", email: "tom@cedarworks.com", phone: "+90 535 444 5566", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "unsubscribed", joined: "2024-11-30", opens: 12, ltv: 0, aov: 0, orders: 0, lastPurchase: null, emailConsent: false, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
-  { id: "u5", name: "Aisha Khan", email: "aisha@lumen.app", phone: "+90 536 555 6677", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-01-08", opens: 96, ltv: 731, aov: 146, orders: 5, lastPurchase: "2026-06-08", emailConsent: true, smsConsent: true, lastSms: "2026-06-07T15:12:00Z", smsEngagement: 78, whatsappConsent: true, lastWhatsapp: "2026-06-13T08:12:00Z", whatsappEngagement: 89 },
-  { id: "u6", name: "Diego Santos", email: "diego@harvest.farm", phone: "+90 537 666 7788", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-06-01", opens: 28, ltv: 64, aov: 64, orders: 1, lastPurchase: "2026-06-01", emailConsent: true, smsConsent: true, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: null, whatsappEngagement: 0 },
-  { id: "u7", name: "Emma Wright", email: "emma@brightline.dev", phone: "+90 538 777 8899", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "bounced", joined: "2025-03-22", opens: 5, ltv: 119, aov: 119, orders: 1, lastPurchase: "2025-03-22", emailConsent: false, smsConsent: true, lastSms: "2025-04-01T10:00:00Z", smsEngagement: 12, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u1", name: "Ayşe Yılmaz", email: "ayse.yilmaz@gmail.com", phone: "+90 532 111 2233", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-02-11", opens: 84, ltv: 412, aov: 103, orders: 4, lastPurchase: "2026-06-12", emailConsent: true, smsConsent: true, lastSms: "2026-06-10T08:05:00Z", smsEngagement: 62, whatsappConsent: true, lastWhatsapp: "2026-06-13T07:40:00Z", whatsappEngagement: 81 },
+  { id: "u2", name: "Mehmet Kaya", email: "mehmet.kaya@gmail.com", phone: "+90 533 222 3344", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-04-02", opens: 61, ltv: 289, aov: 96, orders: 3, lastPurchase: "2026-05-28", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: "2026-06-13T03:05:00Z", whatsappEngagement: 54 },
+  { id: "u3", name: "Elif Demir", email: "elif.demir@outlook.com", phone: "+90 534 333 4455", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-05-19", opens: 73, ltv: 540, aov: 135, orders: 4, lastPurchase: "2026-05-19", emailConsent: true, smsConsent: true, lastSms: "2026-04-02T09:00:00Z", smsEngagement: 41, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u4", name: "Can Aydın", email: "can.aydin@yahoo.com", phone: "+90 535 444 5566", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "unsubscribed", joined: "2024-11-30", opens: 12, ltv: 0, aov: 0, orders: 0, lastPurchase: null, emailConsent: false, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u5", name: "Zeynep Şahin", email: "zeynep.sahin@gmail.com", phone: "+90 536 555 6677", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-01-08", opens: 96, ltv: 731, aov: 146, orders: 5, lastPurchase: "2026-06-08", emailConsent: true, smsConsent: true, lastSms: "2026-06-07T15:12:00Z", smsEngagement: 78, whatsappConsent: true, lastWhatsapp: "2026-06-13T08:12:00Z", whatsappEngagement: 89 },
+  { id: "u6", name: "Burak Arslan", email: "burak.arslan@gmail.com", phone: "+90 537 666 7788", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-06-01", opens: 28, ltv: 64, aov: 64, orders: 1, lastPurchase: "2026-06-01", emailConsent: true, smsConsent: true, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u7", name: "Selin Koç", email: "selin.koc@hotmail.com", phone: "+90 538 777 8899", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "bounced", joined: "2025-03-22", opens: 5, ltv: 119, aov: 119, orders: 1, lastPurchase: "2025-03-22", emailConsent: false, smsConsent: true, lastSms: "2025-04-01T10:00:00Z", smsEngagement: 12, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u8", name: "Emre Çelik", email: "emre.celik@gmail.com", phone: "+90 539 888 1122", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2025-01-22", opens: 71, ltv: 388, aov: 97, orders: 4, lastPurchase: "2026-05-30", emailConsent: true, smsConsent: true, lastSms: "2026-05-20T10:00:00Z", smsEngagement: 55, whatsappConsent: true, lastWhatsapp: "2026-06-01T09:00:00Z", whatsappEngagement: 62 },
+  { id: "u9", name: "Deniz Aksoy", email: "deniz.aksoy@outlook.com", phone: "+90 541 222 3311", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-07-14", opens: 22, ltv: 76, aov: 76, orders: 1, lastPurchase: "2026-04-02", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u10", name: "Mert Yıldız", email: "mert.yildiz@gmail.com", phone: "+90 542 333 4422", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2024-12-05", opens: 44, ltv: 214, aov: 71, orders: 3, lastPurchase: "2026-05-15", emailConsent: true, smsConsent: true, lastSms: "2026-05-10T08:00:00Z", smsEngagement: 33, whatsappConsent: true, lastWhatsapp: "2026-05-12T10:00:00Z", whatsappEngagement: 40 },
+  { id: "u11", name: "İrem Özkan", email: "irem.ozkan@gmail.com", phone: "+90 543 444 5533", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2024-09-18", opens: 108, ltv: 862, aov: 172, orders: 5, lastPurchase: "2026-06-10", emailConsent: true, smsConsent: true, lastSms: "2026-06-05T09:00:00Z", smsEngagement: 88, whatsappConsent: true, lastWhatsapp: "2026-06-11T09:00:00Z", whatsappEngagement: 91 },
+  { id: "u12", name: "Onur Kılıç", email: "onur.kilic@yahoo.com", phone: "+90 544 555 6644", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-08-02", opens: 15, ltv: 58, aov: 58, orders: 1, lastPurchase: "2026-03-11", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u13", name: "Ece Kurt", email: "ece.kurt@gmail.com", phone: "+90 545 666 7755", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-09-01", opens: 19, ltv: 91, aov: 91, orders: 1, lastPurchase: "2026-05-01", emailConsent: true, smsConsent: true, lastSms: "2026-04-28T10:00:00Z", smsEngagement: 18, whatsappConsent: true, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u14", name: "Kerem Polat", email: "kerem.polat@hotmail.com", phone: "+90 546 777 8866", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2024-10-27", opens: 37, ltv: 176, aov: 88, orders: 2, lastPurchase: "2026-04-19", emailConsent: true, smsConsent: true, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u15", name: "Melis Acar", email: "melis.acar@gmail.com", phone: "+90 547 888 9977", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "unsubscribed", joined: "2024-08-14", opens: 8, ltv: 0, aov: 0, orders: 0, lastPurchase: null, emailConsent: false, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u16", name: "Berk Yalçın", email: "berk.yalcin@gmail.com", phone: "+90 548 999 1188", list: { tr: "VIP", en: "VIP" }, status: "active", joined: "2024-11-09", opens: 92, ltv: 615, aov: 123, orders: 5, lastPurchase: "2026-06-09", emailConsent: true, smsConsent: true, lastSms: "2026-06-01T09:00:00Z", smsEngagement: 66, whatsappConsent: true, lastWhatsapp: "2026-06-08T09:00:00Z", whatsappEngagement: 74 },
+  { id: "u17", name: "Ceren Güneş", email: "ceren.gunes@outlook.com", phone: "+90 549 111 2299", list: { tr: "İlk kez alıcı", en: "First-time buyers" }, status: "active", joined: "2025-10-03", opens: 11, ltv: 65, aov: 65, orders: 1, lastPurchase: "2026-05-22", emailConsent: true, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: true, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u18", name: "Tolga Erdem", email: "tolga.erdem@gmail.com", phone: "+90 551 222 3300", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-02-27", opens: 26, ltv: 142, aov: 71, orders: 2, lastPurchase: "2026-05-06", emailConsent: true, smsConsent: true, lastSms: "2026-04-30T10:00:00Z", smsEngagement: 22, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u19", name: "Derya Tekin", email: "derya.tekin@yahoo.com", phone: "+90 552 333 4411", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "bounced", joined: "2024-07-19", opens: 3, ltv: 0, aov: 0, orders: 0, lastPurchase: null, emailConsent: false, smsConsent: false, lastSms: null, smsEngagement: 0, whatsappConsent: false, lastWhatsapp: null, whatsappEngagement: 0 },
+  { id: "u20", name: "Oğuzhan Karaca", email: "oguzhan.karaca@gmail.com", phone: "+90 553 444 5522", list: { tr: "Tüm müşteriler", en: "All customers" }, status: "active", joined: "2025-05-30", opens: 33, ltv: 128, aov: 64, orders: 2, lastPurchase: "2026-04-25", emailConsent: true, smsConsent: true, lastSms: "2026-04-20T09:00:00Z", smsEngagement: 29, whatsappConsent: true, lastWhatsapp: "2026-04-22T09:00:00Z", whatsappEngagement: 35 },
 ];
 
 export function eventsFor(subscriberId: string): CustomerEvent[] {
