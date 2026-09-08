@@ -39,7 +39,7 @@ const FILTERS: { id: "all" | CampaignStatus; tr: string; en: string }[] = [
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
-  return `${d.getUTCDate()} ${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`;
+  return `${d.getUTCDate()} ${d.toLocaleString("tr-TR", { month: "short", timeZone: "UTC" })}`;
 }
 
 const CHANNEL_HUB: Record<Exclude<Channel, "email">, { href: string; tr: string; en: string }> = {
@@ -99,7 +99,7 @@ export default function CampaignsPage() {
   const showOpenRate = channelFilter === "all" || channelFilter === "email";
 
   const summary = [
-    { l: lang === "tr" ? "Toplam gönderim" : "Total sent", v: totalSent.toLocaleString("en-US"), c: "var(--color-chip-deliver)" },
+    { l: lang === "tr" ? "Toplam gönderim" : "Total sent", v: totalSent.toLocaleString("tr-TR"), c: "var(--color-chip-deliver)" },
     showOpenRate
       ? { l: lang === "tr" ? "Ort. açılma" : "Avg open", v: `${avgOpen.toFixed(1)}%`, c: "var(--color-chip-open)" }
       : { l: lang === "tr" ? "Ort. teslim" : "Avg delivered", v: `${avgDelivered.toFixed(1)}%`, c: "var(--color-chip-open)" },
@@ -296,7 +296,7 @@ export default function CampaignsPage() {
                       </div>
                     </td>
                     <td className="py-3 text-[13px] text-muted-foreground">{t(row.audience)}</td>
-                    <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("en-US") : "—"}</span></td>
+                    <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("tr-TR") : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum">{row.channel === "email" && row.openRate > 0 ? `${row.openRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum">{row.clickRate > 0 ? `${row.clickRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum font-medium text-success">{row.revenue > 0 ? formatUsd(row.revenue) : "—"}</span></td>
@@ -415,7 +415,7 @@ function CampaignReportModal({ campaign, lang, onClose }: { campaign: Campaign; 
               {campaign.links.map((l) => (
                 <div key={l.label} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-[12.5px]">
                   <span className="truncate">{l.label}</span>
-                  <span className="tnum shrink-0 font-semibold">{l.clicks.toLocaleString("en-US")}</span>
+                  <span className="tnum shrink-0 font-semibold">{l.clicks.toLocaleString("tr-TR")}</span>
                 </div>
               ))}
             </div>

@@ -6,7 +6,7 @@ import { AreaChart, SegmentedBar } from "@/components/app/charts";
 import { Customer360 } from "@/components/app/customer-360";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore } from "@/lib/store";
-import { cn, formatCompact, formatDate, initials } from "@/lib/utils";
+import { cn, formatCompact, formatDate, formatUsd, initials } from "@/lib/utils";
 import {
   audienceMeta,
   growth,
@@ -36,7 +36,7 @@ export default function AudiencePage() {
   );
 
   const meta = [
-    { l: lang === "tr" ? "Toplam abone" : "Total subscribers", v: audienceMeta.total.toLocaleString("en-US"), c: "var(--color-chip-open)", d: `+${audienceMeta.growth30d}%` },
+    { l: lang === "tr" ? "Toplam abone" : "Total subscribers", v: audienceMeta.total.toLocaleString("tr-TR"), c: "var(--color-chip-open)", d: `+${audienceMeta.growth30d}%` },
     { l: lang === "tr" ? "Etkin oranı" : "Engaged rate", v: `${audienceMeta.engaged}%`, c: "var(--color-chip-click)", d: null },
     { l: lang === "tr" ? "30g büyüme" : "30d growth", v: `+${audienceMeta.growth30d}%`, c: "var(--color-chip-revenue)", d: null },
     { l: lang === "tr" ? "Çıkış oranı" : "Unsub rate", v: `${audienceMeta.unsubRate}%`, c: "var(--color-chip-unsub)", d: null },
@@ -95,7 +95,7 @@ export default function AudiencePage() {
               <ArrowUpRight className="h-3 w-3" />{growthMeta.delta}
             </span>
           </div>
-          <p className="mt-3 tnum text-2xl font-bold leading-none">{audienceMeta.total.toLocaleString("en-US")}</p>
+          <p className="mt-3 tnum text-2xl font-bold leading-none">{audienceMeta.total.toLocaleString("tr-TR")}</p>
           <div className="mt-4">
             <AreaChart data={growth.map((g) => g.value)} labels={growth.map((g) => g.label)} height={160} />
           </div>
@@ -139,7 +139,7 @@ export default function AudiencePage() {
             <div key={s.id} className="bg-card p-4">
               <p className="text-[13px] font-semibold">{t(s.name)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">{t(s.rule)}</p>
-              <p className="tnum mt-2 text-lg font-bold">{s.count.toLocaleString("en-US")}</p>
+              <p className="tnum mt-2 text-lg font-bold">{s.count.toLocaleString("tr-TR")}</p>
             </div>
           ))}
         </div>
@@ -227,7 +227,7 @@ export default function AudiencePage() {
                         {s.whatsappConsent ? <MessageSquare className="h-3.5 w-3.5 text-success" /> : <MessageSquare className="h-3.5 w-3.5 text-muted-foreground/30" />}
                       </div>
                     </td>
-                    <td className="py-3 text-right"><span className="tnum font-medium">{s.ltv > 0 ? `$${s.ltv}` : "—"}</span></td>
+                    <td className="py-3 text-right"><span className="tnum font-medium">{s.ltv > 0 ? formatUsd(s.ltv) : "—"}</span></td>
                     <td className="py-3 text-[13px] text-muted-foreground">{formatDate(s.joined)}</td>
                     <td className="py-3 pr-4 text-right">
                       <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize", st.tone)}>
@@ -432,7 +432,7 @@ function CreateSegmentModal({ subscribers, lang, onClose }: { subscribers: Subsc
           )}
           <div className="rounded-xl border border-border bg-muted/30 p-3">
             <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Bu kuralla eşleşen müşteri" : "Customers matching this rule"}</p>
-            <p className="tnum mt-1 text-lg font-bold leading-none">{count.toLocaleString("en-US")}</p>
+            <p className="tnum mt-1 text-lg font-bold leading-none">{count.toLocaleString("tr-TR")}</p>
           </div>
           {error && <p className="text-[12.5px] font-medium text-destructive">{error}</p>}
           {saved && <p className="text-[12.5px] font-medium text-success">{lang === "tr" ? "Segment oluşturuldu." : "Segment created."}</p>}

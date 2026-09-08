@@ -5,6 +5,7 @@ import { X, MessageCircle, Send, CalendarClock, FlaskConical, ShieldCheck, Save 
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, genId, audienceOptions } from "@/lib/store";
 import type { Campaign } from "@/lib/demo/data";
+import { templateVariables, fillTemplate, allVariablesFilled } from "@/lib/merge-vars";
 
 /** GSM-7 default alphabet check — Turkish diacritics (ğüşöçı) fall back to
  * Unicode SMS (70 chars/segment) like real carriers do. */
@@ -39,6 +40,7 @@ export function SmsComposer({
   const [audienceId, setAudienceId] = useState(audiences[0]?.id ?? "");
   const [sender, setSender] = useState(editCampaign?.senderId ?? "URBANCASE");
   const [message, setMessage] = useState(editCampaign?.message ?? initialMessage ?? "");
+  const [variables, setVariables] = useState<Record<string, string>>({});
   const [testPhone, setTestPhone] = useState("");
   const [testSent, setTestSent] = useState(false);
   const [scheduleDate, setScheduleDate] = useState("");
@@ -54,6 +56,7 @@ export function SmsComposer({
     setName(editCampaign?.name ?? "");
     setSender(editCampaign?.senderId ?? "URBANCASE");
     setMessage(editCampaign?.message ?? initialMessage ?? "");
+    setVariables({});
     setTestPhone("");
     setTestSent(false);
     setScheduleDate("");
@@ -67,13 +70,17 @@ export function SmsComposer({
   const audience = audiences.find((a) => a.id === audienceId) ?? audiences[0];
   const recipientCount = audience?.count ?? 0;
   const eligibleCount = Math.round(recipientCount * smsConsentRate);
-  const charCount = message.length;
-  const segCount = estimateSegments(message);
+  const varKeys = templateVariables(message);
+  const allVarsFilled = allVariablesFilled(varKeys, variables);
+  const filledMessage = fillTemplate(message, variables);
+  const charCount = filledMessage.length;
+  const segCount = estimateSegments(filledMessage);
 
   function validateForSend(): string | null {
     if (!name.trim()) return lang === "tr" ? "Kampanya adı gerekli." : "Campaign name is required.";
     if (!message.trim()) return lang === "tr" ? "Mesaj gerekli." : "Message is required.";
     if (!audience) return lang === "tr" ? "Kitle/segment seç." : "Choose an audience/segment.";
+    if (!allVarsFilled) return lang === "tr" ? "Şablondaki tüm değişkenleri doldur." : "Fill in all template variables.";
     return null;
   }
 
@@ -83,7 +90,7 @@ export function SmsComposer({
       name: name.trim() || (lang === "tr" ? "Adsız kampanya" : "Untitled campaign"),
       channel: "sms",
       subject: "",
-      message: message.trim(),
+      message: filledMessage.trim(),
       senderId: sender.trim(),
       type: "campaign",
       audience: { tr: audience?.label ?? "—", en: audience?.label ?? "—" },
@@ -180,7 +187,7 @@ export function SmsComposer({
             >
               {audiences.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.label} · {a.count.toLocaleString("en-US")}
+                  {a.label} · {a.count.toLocaleString("tr-TR")}
                 </option>
               ))}
             </select>
@@ -209,17 +216,37 @@ export function SmsComposer({
             </div>
           </Field>
 
+          {varKeys.length > 0 && (
+            <Field label={lang === "tr" ? "Değişkenler" : "Variables"}>
+              <div className="grid grid-cols-2 gap-2">
+                {varKeys.map((k) => (
+                  <label key={k} className="space-y-1">
+                    <span className="text-[10.5px] text-muted-foreground">{`{{${k}}}`}</span>
+                    <input
+                      value={variables[k] ?? ""}
+                      onChange={(e) => setVariables((v) => ({ ...v, [k]: e.target.value }))}
+                      placeholder={lang === "tr" ? "Değer gir" : "Enter a value"}
+                      className="h-9 w-full rounded-md border border-input bg-card px-2 text-[12.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="mt-2 rounded-md bg-muted/30 p-2.5 text-[12px] leading-relaxed text-foreground/90">{filledMessage}</div>
+              {!allVarsFilled && <p className="mt-1.5 text-[11px] text-muted-foreground">{lang === "tr" ? "Test/zamanlama/gönderim için tüm değişkenler doldurulmalı." : "All variables must be filled to test, schedule, or send."}</p>}
+            </Field>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-border bg-muted/30 p-3">
               <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Alıcı sayısı" : "Recipient count"}</p>
-              <p className="tnum mt-1 text-lg font-bold leading-none">{recipientCount.toLocaleString("en-US")}</p>
+              <p className="tnum mt-1 text-lg font-bold leading-none">{recipientCount.toLocaleString("tr-TR")}</p>
             </div>
             <div className="rounded-xl border border-border bg-muted/30 p-3">
               <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <ShieldCheck className="h-3 w-3" />
                 {lang === "tr" ? "SMS onaylı (İYS)" : "SMS consent (İYS)"}
               </p>
-              <p className="tnum mt-1 text-lg font-bold leading-none">{eligibleCount.toLocaleString("en-US")}</p>
+              <p className="tnum mt-1 text-lg font-bold leading-none">{eligibleCount.toLocaleString("tr-TR")}</p>
             </div>
           </div>
 
@@ -233,7 +260,7 @@ export function SmsComposer({
               />
               <button
                 type="button"
-                disabled={!testPhone || !message}
+                disabled={!testPhone || !message || !allVarsFilled}
                 onClick={() => setTestSent(true)}
                 className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
               >

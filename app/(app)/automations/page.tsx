@@ -57,7 +57,7 @@ export default function AutomationsPage() {
 
   const meta = [
     { l: lang === "tr" ? "Aktif akış" : "Active flows", v: `${activeCount}/${automations.length}`, c: "var(--color-chip-open)" },
-    { l: lang === "tr" ? "Akıştaki kişi" : "In flow", v: totalInFlow.toLocaleString("en-US"), c: "var(--color-chip-click)" },
+    { l: lang === "tr" ? "Akıştaki kişi" : "In flow", v: totalInFlow.toLocaleString("tr-TR"), c: "var(--color-chip-click)" },
     { l: lang === "tr" ? "Otomasyon geliri" : "Automation revenue", v: formatUsd(totalRevenue), c: "var(--color-chip-revenue)" },
     { l: lang === "tr" ? "Ort. dönüşüm" : "Avg conversion", v: `${(automations.reduce((s, a) => s + a.conversion, 0) / automations.length).toFixed(1)}%`, c: "var(--color-chip-deliver)" },
   ];
@@ -175,7 +175,7 @@ function FlowDetail({
           </div>
           <div className="ml-auto flex items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-[12px] font-medium">
-              <span className="tnum">{flow.inFlow.toLocaleString("en-US")}</span>
+              <span className="tnum">{flow.inFlow.toLocaleString("tr-TR")}</span>
               {lang === "tr" ? "kişi akışta" : "in flow"}
             </span>
             <button
@@ -230,7 +230,7 @@ function FlowDetail({
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           { l: lang === "tr" ? "Dönüşüm" : "Conversion", v: `${flow.conversion}%` },
-          { l: lang === "tr" ? "Akıştaki kişi" : "In flow", v: flow.inFlow.toLocaleString("en-US") },
+          { l: lang === "tr" ? "Akıştaki kişi" : "In flow", v: flow.inFlow.toLocaleString("tr-TR") },
           { l: lang === "tr" ? "Gelir" : "Revenue", v: formatUsd(flow.revenue) },
         ].map((m) => (
           <div key={m.l} className="rounded-2xl border border-border bg-card p-4 shadow-soft">

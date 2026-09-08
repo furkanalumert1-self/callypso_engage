@@ -22,6 +22,7 @@ import {
   forms as seedForms,
   emailTemplates as seedEmailTemplates,
   smsTemplates as seedSmsTemplates,
+  formSubmissions as seedFormSubmissions,
   type Campaign,
   type Subscriber,
   type AudienceList,
@@ -30,6 +31,7 @@ import {
   type EngageForm,
   type EmailTemplate,
   type SmsTemplate,
+  type FormSubmission,
 } from "@/lib/demo/data";
 
 export interface NotificationItem {
@@ -48,6 +50,7 @@ interface StoreShape {
   forms: EngageForm[];
   emailTemplates: EmailTemplate[];
   smsTemplates: SmsTemplate[];
+  formSubmissions: FormSubmission[];
   notifications: NotificationItem[];
 }
 
@@ -63,6 +66,7 @@ function seed(): StoreShape {
     forms: seedForms.map((f) => ({ ...f })),
     emailTemplates: seedEmailTemplates.map((t) => ({ ...t, blocks: t.blocks.map((b) => ({ ...b })) })),
     smsTemplates: seedSmsTemplates.map((t) => ({ ...t })),
+    formSubmissions: seedFormSubmissions.map((s) => ({ ...s })),
     notifications: [],
   };
 }
@@ -73,6 +77,10 @@ export function genId(prefix: string): string {
 }
 
 interface StoreApi extends StoreShape {
+  /** False until the one-time localStorage hydration pass has run. Public,
+   * unauthenticated pages (e.g. /f/[id]) should wait for this before
+   * treating a missing record as "not found" rather than "not loaded yet". */
+  hydrated: boolean;
   addCampaign: (c: Campaign) => void;
   updateCampaign: (id: string, patch: Partial<Campaign>) => void;
   addSubscriber: (s: Omit<Subscriber, "id">) => { ok: true; id: string } | { ok: false; error: string };
@@ -91,6 +99,15 @@ interface StoreApi extends StoreShape {
   updateSmsTemplate: (id: string, patch: Partial<SmsTemplate>) => void;
   deleteSmsTemplate: (id: string) => void;
   duplicateSmsTemplate: (id: string) => void;
+  incrementFormViews: (formId: string) => void;
+  submitFormResponse: (input: {
+    formId: string;
+    email: string;
+    phone: string;
+    message: string;
+    marketingConsent: boolean;
+  }) => { ok: true } | { ok: false; error: string };
+  unsubscribeEmail: (email: string) => { ok: true };
   pushNotification: (text: string) => void;
   markNotificationsRead: () => void;
   resetDemoData: () => void;
@@ -104,10 +121,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Hydrate from localStorage once, client-side only — avoids SSR/CSR
   // markup mismatches since the server always renders the fresh seed.
+  //
+  // A saved blob can predate fields/slices this build expects (a returning
+  // visitor's browser still has the localStorage shape from an earlier
+  // deployment — e.g. no `forms`/`emailTemplates`/`smsTemplates` keys at
+  // all). Merging over a fresh seed() — falling back to the seed's array
+  // for any slice that's missing or not actually an array — keeps every
+  // page's `.map`/`.find` calls safe instead of crashing on `undefined`.
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setState(JSON.parse(raw));
+      if (raw) {
+        const rawParsed: unknown = JSON.parse(raw);
+        const parsed: Partial<StoreShape> = rawParsed && typeof rawParsed === "object" ? (rawParsed as Partial<StoreShape>) : {};
+        const base = seed();
+        const merged: StoreShape = {
+          campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : base.campaigns,
+          subscribers: Array.isArray(parsed.subscribers) ? parsed.subscribers : base.subscribers,
+          lists: Array.isArray(parsed.lists) ? parsed.lists : base.lists,
+          segments: Array.isArray(parsed.segments) ? parsed.segments : base.segments,
+          automations: Array.isArray(parsed.automations) ? parsed.automations : base.automations,
+          forms: Array.isArray(parsed.forms) ? parsed.forms : base.forms,
+          emailTemplates: Array.isArray(parsed.emailTemplates) ? parsed.emailTemplates : base.emailTemplates,
+          smsTemplates: Array.isArray(parsed.smsTemplates) ? parsed.smsTemplates : base.smsTemplates,
+          formSubmissions: Array.isArray(parsed.formSubmissions) ? parsed.formSubmissions : base.formSubmissions,
+          notifications: Array.isArray(parsed.notifications) ? parsed.notifications : base.notifications,
+        };
+        setState(merged);
+      }
     } catch {
       // corrupt/blocked storage — fall back to the seed silently
     }
@@ -126,6 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const api = useMemo<StoreApi>(
     () => ({
       ...state,
+      hydrated,
 
       addCampaign(c) {
         setState((s) => ({ ...s, campaigns: [c, ...s.campaigns] }));
@@ -140,25 +182,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return { ok: false, error: "invalid_email" };
         }
-        if (state.subscribers.some((s) => s.email.toLowerCase() === email)) {
-          return { ok: false, error: "duplicate_email" };
-        }
         const id = genId("u");
-        const sub: Subscriber = { ...input, id, email: input.email.trim() };
-        setState((s) => ({ ...s, subscribers: [sub, ...s.subscribers] }));
-        return { ok: true, id };
+        let outcome: { ok: true; id: string } | { ok: false; error: string } = { ok: true, id };
+        setState((s) => {
+          if (s.subscribers.some((sub) => sub.email.toLowerCase() === email)) {
+            outcome = { ok: false, error: "duplicate_email" };
+            return s;
+          }
+          const sub: Subscriber = { ...input, id, email: input.email.trim() };
+          return { ...s, subscribers: [sub, ...s.subscribers] };
+        });
+        return outcome;
       },
 
       addSegment(input) {
         const name = input.name.tr.trim();
         if (!name) return { ok: false, error: "invalid_name" };
-        const exists = [...state.segments, ...state.lists].some(
-          (x) => x.name.tr.trim().toLowerCase() === name.toLowerCase(),
-        );
-        if (exists) return { ok: false, error: "duplicate_name" };
         const id = genId("seg");
-        setState((s) => ({ ...s, segments: [...s.segments, { ...input, id }] }));
-        return { ok: true, id };
+        let outcome: { ok: true; id: string } | { ok: false; error: string } = { ok: true, id };
+        setState((s) => {
+          const exists = [...s.segments, ...s.lists].some((x) => x.name.tr.trim().toLowerCase() === name.toLowerCase());
+          if (exists) {
+            outcome = { ok: false, error: "duplicate_name" };
+            return s;
+          }
+          return { ...s, segments: [...s.segments, { ...input, id }] };
+        });
+        return outcome;
       },
 
       addAutomation(a) {
@@ -250,6 +300,121 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
       },
 
+      incrementFormViews(formId) {
+        setState((s) => ({ ...s, forms: s.forms.map((f) => (f.id === formId ? { ...f, views: f.views + 1 } : f)) }));
+      },
+
+      submitFormResponse(input) {
+        const form = state.forms.find((f) => f.id === input.formId);
+        if (!form) return { ok: false, error: "not_found" };
+        if (form.status !== "active") return { ok: false, error: "not_published" };
+
+        const email = input.email.trim().toLowerCase();
+        const phone = input.phone.trim();
+        const message = input.message.trim();
+
+        if (form.collectEmail && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+          return { ok: false, error: "invalid_email" };
+        }
+        if (form.collectPhone && phone.length < 7) {
+          return { ok: false, error: "invalid_phone" };
+        }
+        if (form.collectMessage && !message) {
+          return { ok: false, error: "missing_message" };
+        }
+
+        const marketingConsent = form.showMarketingConsent && input.marketingConsent;
+        const consentChannel: FormSubmission["consentChannel"] = marketingConsent ? (email ? "email" : phone ? "sms" : "none") : "none";
+
+        const submission: FormSubmission = {
+          id: genId("resp"),
+          formId: form.id,
+          email,
+          phone,
+          message,
+          marketingConsent,
+          consentSource: `form:${form.id}`,
+          consentChannel,
+          at: new Date().toISOString(),
+        };
+
+        // The dedup check runs inside the updater — against the state at
+        // commit time, not the (possibly stale) state this closure was
+        // built with — so two near-simultaneous submits (a double-click,
+        // a retried request) can't both slip past it and create two rows.
+        let outcome: { ok: true } | { ok: false; error: string } = { ok: true };
+
+        setState((s) => {
+          const alreadySubmitted = s.formSubmissions.some(
+            (r) => r.formId === form.id && ((email && r.email.toLowerCase() === email) || (phone && r.phone === phone)),
+          );
+          if (alreadySubmitted) {
+            outcome = { ok: false, error: "duplicate" };
+            return s;
+          }
+
+          const targetList = s.lists.find((l) => l.id === form.targetSegmentId);
+          const listLabel = targetList?.name ?? { tr: "Tüm müşteriler", en: "All customers" };
+          let subscribers = s.subscribers;
+
+          if (email || phone) {
+            const existing = email ? subscribers.find((sub) => sub.email.toLowerCase() === email) : undefined;
+            if (existing) {
+              subscribers = subscribers.map((sub) =>
+                sub.id === existing.id
+                  ? { ...sub, emailConsent: sub.emailConsent || (marketingConsent && !!email), smsConsent: sub.smsConsent || (marketingConsent && !!phone), phone: sub.phone || phone }
+                  : sub,
+              );
+            } else {
+              const newSub: Subscriber = {
+                id: genId("u"),
+                name: email ? email.split("@")[0] : (phone || "Yeni kayıt"),
+                email,
+                phone,
+                list: listLabel,
+                status: "active",
+                joined: new Date().toISOString().slice(0, 10),
+                opens: 0,
+                ltv: 0,
+                aov: 0,
+                orders: 0,
+                lastPurchase: null,
+                emailConsent: marketingConsent && !!email,
+                smsConsent: marketingConsent && !!phone,
+                lastSms: null,
+                smsEngagement: 0,
+                whatsappConsent: false,
+                lastWhatsapp: null,
+                whatsappEngagement: 0,
+              };
+              subscribers = [newSub, ...subscribers];
+            }
+          }
+
+          return {
+            ...s,
+            subscribers,
+            formSubmissions: [submission, ...s.formSubmissions],
+            forms: s.forms.map((f) => (f.id === form.id ? { ...f, submissions: f.submissions + 1 } : f)),
+          };
+        });
+
+        return outcome;
+      },
+
+      unsubscribeEmail(email) {
+        const target = email.trim().toLowerCase();
+        setState((s) => ({
+          ...s,
+          subscribers: s.subscribers.map((sub) =>
+            sub.email.toLowerCase() === target ? { ...sub, emailConsent: false, status: "unsubscribed" } : sub,
+          ),
+        }));
+        // Idempotent by design — visiting a stale or already-used link is
+        // never an error; unknown addresses are treated as already opted out.
+        return { ok: true };
+      },
+
       pushNotification(text) {
         const item: NotificationItem = { id: genId("n"), text, at: new Date().toISOString(), read: false };
         setState((s) => ({ ...s, notifications: [item, ...s.notifications].slice(0, 30) }));
@@ -263,7 +428,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState(seed());
       },
     }),
-    [state],
+    [state, hydrated],
   );
 
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>;

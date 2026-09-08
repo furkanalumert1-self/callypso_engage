@@ -143,7 +143,7 @@ export function Funnel({
           <div className="mb-1 flex items-center justify-between text-[12.5px]">
             <span className="font-medium">{s.label}</span>
             <span className="tnum text-muted-foreground">
-              {s.value.toLocaleString("en-US")} · {s.pct}%
+              {s.value.toLocaleString("tr-TR")} · {s.pct}%
             </span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted">

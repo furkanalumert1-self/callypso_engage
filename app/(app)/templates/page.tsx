@@ -14,6 +14,8 @@ import {
   Mail,
   MessageCircle,
   Workflow,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore } from "@/lib/store";
@@ -26,15 +28,20 @@ type LibraryItem =
   | { kind: "email"; item: EmailTemplate }
   | { kind: "sms"; item: SmsTemplate };
 
-const CATEGORIES: TemplateLibraryCategory[] = ["Hoş Geldin", "Sepet", "Win-back", "Satış", "VIP", "Bilgilendirme", "Satın Alma Sonrası"];
+const CATEGORIES: TemplateLibraryCategory[] = ["Hoş Geldin", "Sepet", "Win-back", "Satış", "VIP", "Bilgilendirme", "Satın Alma Sonrası", "Ürün Lansmanı", "Yeniden Sipariş"];
 
 export default function TemplatesPage() {
   const { lang } = useLang();
   const router = useRouter();
-  const { emailTemplates, smsTemplates, deleteEmailTemplate, duplicateEmailTemplate, deleteSmsTemplate, duplicateSmsTemplate } = useStore();
+  const {
+    emailTemplates, smsTemplates,
+    deleteEmailTemplate, duplicateEmailTemplate, updateEmailTemplate,
+    deleteSmsTemplate, duplicateSmsTemplate, updateSmsTemplate,
+  } = useStore();
   const [channel, setChannel] = useState<ChannelFilter>("all");
   const [category, setCategory] = useState<"all" | TemplateLibraryCategory>("all");
   const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<LibraryItem | null>(null);
   const [previewing, setPreviewing] = useState<LibraryItem | null>(null);
@@ -46,6 +53,7 @@ export default function TemplatesPage() {
   ];
 
   const rows = all.filter((row) => {
+    if (!!row.item.archived !== showArchived) return false;
     if (channel === "email" && row.kind !== "email") return false;
     if (channel === "sms" && row.kind !== "sms") return false;
     if (channel === "automation" && !row.item.usableInAutomation) return false;
@@ -66,6 +74,12 @@ export default function TemplatesPage() {
   function duplicate(row: LibraryItem) {
     if (row.kind === "email") duplicateEmailTemplate(row.item.id);
     else duplicateSmsTemplate(row.item.id);
+  }
+
+  function toggleArchived(row: LibraryItem) {
+    const archived = !row.item.archived;
+    if (row.kind === "email") updateEmailTemplate(row.item.id, { archived });
+    else updateSmsTemplate(row.item.id, { archived });
   }
 
   return (
@@ -103,6 +117,16 @@ export default function TemplatesPage() {
             </button>
           );
         })}
+        <button
+          onClick={() => setShowArchived((v) => !v)}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+            showArchived ? "bg-muted text-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Archive className="h-3.5 w-3.5" />
+          {lang === "tr" ? "Arşivlenenler" : "Archived"}
+        </button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <select
             value={category}
@@ -167,6 +191,14 @@ export default function TemplatesPage() {
               </button>
               <button onClick={() => duplicate(row)} aria-label={lang === "tr" ? "Kopyala" : "Duplicate"} className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                 <Copy className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => toggleArchived(row)}
+                aria-label={row.item.archived ? (lang === "tr" ? "Arşivden çıkar" : "Unarchive") : (lang === "tr" ? "Arşivle" : "Archive")}
+                title={row.item.archived ? (lang === "tr" ? "Arşivden çıkar" : "Unarchive") : (lang === "tr" ? "Arşivle" : "Archive")}
+                className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {row.item.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
               </button>
               <button onClick={() => setDeleting(row)} aria-label={lang === "tr" ? "Sil" : "Delete"} className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive">
                 <Trash2 className="h-3.5 w-3.5" />
@@ -335,7 +367,7 @@ function TemplatePreviewModal({ row, lang, onClose }: { row: LibraryItem; lang: 
         {row.kind === "email" ? (
           <div className="mt-4 space-y-3 rounded-xl border border-border bg-muted/20 p-4">
             <p className="text-[11.5px] font-semibold">{row.item.subject}</p>
-            {row.item.blocks.map((b, i) => <EmailBlockPreview key={i} block={b} />)}
+            {row.item.blocks.map((b, i) => <EmailBlockPreview key={i} block={b} unsubscribeEmail="ornek@musteri.com" />)}
           </div>
         ) : (
           <div className="mt-4 rounded-2xl border border-border bg-muted/20 p-4">

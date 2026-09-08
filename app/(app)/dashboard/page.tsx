@@ -53,7 +53,7 @@ const FILTERS: { id: "all" | CampaignStatus; tr: string; en: string }[] = [
 function fmtDate(iso: string) {
   const d = new Date(iso);
   const day = d.getUTCDate();
-  const mon = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  const mon = d.toLocaleString("tr-TR", { month: "short", timeZone: "UTC" });
   return `${day} ${mon}`;
 }
 
@@ -236,7 +236,7 @@ export default function DashboardPage() {
                           </span>
                         </td>
                         <td className="py-3 text-right">
-                          <span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("en-US") : "—"}</span>
+                          <span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("tr-TR") : "—"}</span>
                         </td>
                         <td className="py-3 text-right">
                           <span className="tnum">{row.openRate > 0 ? `${row.openRate}%` : "—"}</span>
@@ -279,7 +279,7 @@ export default function DashboardPage() {
                   {growthMeta.delta}
                 </span>
               </div>
-              <p className="mt-3 tnum text-2xl font-bold leading-none">{audienceMeta.total.toLocaleString("en-US")}</p>
+              <p className="mt-3 tnum text-2xl font-bold leading-none">{audienceMeta.total.toLocaleString("tr-TR")}</p>
               <div className="mt-4">
                 <AreaChart data={growth.map((g) => g.value)} labels={growth.map((g) => g.label)} height={150} />
               </div>
@@ -448,7 +448,7 @@ export default function DashboardPage() {
                 <div key={s.id} className="bg-card p-4">
                   <p className="text-[13px] font-semibold">{t(s.name)}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{t(s.rule)}</p>
-                  <p className="tnum mt-2 text-lg font-bold">{s.count.toLocaleString("en-US")}</p>
+                  <p className="tnum mt-2 text-lg font-bold">{s.count.toLocaleString("tr-TR")}</p>
                 </div>
               ))}
             </div>
@@ -546,7 +546,7 @@ function CampaignDrawer({
                   />
                   <div className="relative flex items-center justify-between gap-2 text-[12.5px]">
                     <span className="truncate">{l.label}</span>
-                    <span className="tnum shrink-0 font-semibold">{l.clicks.toLocaleString("en-US")}</span>
+                    <span className="tnum shrink-0 font-semibold">{l.clicks.toLocaleString("tr-TR")}</span>
                   </div>
                 </div>
               ))}

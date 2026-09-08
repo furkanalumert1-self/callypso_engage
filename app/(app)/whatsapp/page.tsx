@@ -17,7 +17,7 @@ const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string
 };
 
 const TEMPLATE_STATUS_META: Record<TemplateStatus, { tr: string; en: string; tone: string; icon: typeof CheckCircle2 }> = {
-  approved: { tr: "onaylı", en: "approved", tone: "text-success bg-success/10", icon: CheckCircle2 },
+  approved: { tr: "onaylı (demo)", en: "approved (demo)", tone: "text-success bg-success/10", icon: CheckCircle2 },
   pending: { tr: "incelemede", en: "pending", tone: "text-warning-foreground bg-warning/15", icon: Clock },
   rejected: { tr: "reddedildi", en: "rejected", tone: "text-destructive bg-destructive/10", icon: XCircle },
 };
@@ -30,7 +30,7 @@ const CATEGORY_LABEL: Record<string, { tr: string; en: string }> = {
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
-  return `${d.getUTCDate()} ${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`;
+  return `${d.getUTCDate()} ${d.toLocaleString("tr-TR", { month: "short", timeZone: "UTC" })}`;
 }
 
 export default function WhatsappPage() {
@@ -120,6 +120,11 @@ export default function WhatsappPage() {
             {lang === "tr"
               ? "İş hesabı başlatan mesajlar için Meta onaylı şablon zorunludur."
               : "Business-initiated messages require a Meta-approved template."}
+          </p>
+          <p className="mt-1.5 text-[11px] text-warning-foreground">
+            {lang === "tr"
+              ? "\"Onaylı (demo)\" durumları bu kutuda simüle edilmiştir — WhatsApp Business hesabı bağlanmadığı sürece Meta tarafından gerçekten onaylanmamıştır."
+              : "\"Approved (demo)\" statuses here are simulated — none are actually Meta-approved until a WhatsApp Business account is connected."}
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -215,8 +220,8 @@ export default function WhatsappPage() {
                       </div>
                     </td>
                     <td className="py-3 text-[13px] text-muted-foreground">{row.audience[lang]}</td>
-                    <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("en-US") : "—"}</span></td>
-                    <td className="py-3 text-right"><span className="tnum">{row.consentEligible ? row.consentEligible.toLocaleString("en-US") : "—"}</span></td>
+                    <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("tr-TR") : "—"}</span></td>
+                    <td className="py-3 text-right"><span className="tnum">{row.consentEligible ? row.consentEligible.toLocaleString("tr-TR") : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum">{row.clickRate > 0 ? `${row.clickRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum font-medium text-success">{row.revenue > 0 ? formatUsd(row.revenue) : "—"}</span></td>
                     <td className="py-3 pr-4 text-right">

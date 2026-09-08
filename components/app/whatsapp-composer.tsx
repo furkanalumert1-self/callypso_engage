@@ -5,6 +5,7 @@ import { X, MessageSquare, Send, CalendarClock, FlaskConical, ShieldCheck, Info,
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, genId, audienceOptions } from "@/lib/store";
 import { whatsappTemplates, type TemplateCategory, type Campaign } from "@/lib/demo/data";
+import { templateVariables, fillTemplate, allVariablesFilled } from "@/lib/merge-vars";
 
 const CATEGORY_TONE: Record<TemplateCategory, string> = {
   marketing: "bg-primary/10 text-primary",
@@ -18,17 +19,6 @@ const CATEGORY_LABEL: Record<TemplateCategory, { tr: string; en: string }> = {
   authentication: { tr: "Doğrulama", en: "Authentication" },
 };
 
-/** Extracts distinct {{1}}, {{2}}… placeholders from a template body, in order. */
-function templateVariables(body: string): number[] {
-  const found = new Set<number>();
-  for (const m of body.matchAll(/\{\{(\d+)\}\}/g)) found.add(Number(m[1]));
-  return [...found].sort((a, b) => a - b);
-}
-
-function fillTemplate(body: string, values: Record<number, string>): string {
-  return body.replace(/\{\{(\d+)\}\}/g, (_, n) => values[Number(n)]?.trim() || `{{${n}}}`);
-}
-
 export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolean; onClose: () => void; editCampaign?: Campaign }) {
   const { lang } = useLang();
   const { lists, segments, subscribers, addCampaign, updateCampaign, pushNotification } = useStore();
@@ -39,7 +29,7 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
   const [name, setName] = useState(editCampaign?.name ?? "");
   const [audienceId, setAudienceId] = useState(audiences[0]?.id ?? "");
   const [templateId, setTemplateId] = useState(editCampaign?.templateId ?? approvedTemplates[0]?.id ?? "");
-  const [variables, setVariables] = useState<Record<number, string>>({});
+  const [variables, setVariables] = useState<Record<string, string>>({});
   const [testPhone, setTestPhone] = useState("");
   const [testSent, setTestSent] = useState(false);
   const [scheduleDate, setScheduleDate] = useState("");
@@ -48,7 +38,7 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const template = whatsappTemplates.find((t) => t.id === templateId) ?? approvedTemplates[0];
-  const varNumbers = useMemo(() => (template ? templateVariables(template.body) : []), [template]);
+  const varKeys = useMemo(() => (template ? templateVariables(template.body) : []), [template]);
 
   // Reset the variable inputs whenever the selected template changes so
   // stale values from a different template's placeholders don't linger.
@@ -77,7 +67,7 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
   const recipientCount = audience?.count ?? 0;
   const eligibleCount = Math.round(recipientCount * whatsappConsentRate);
   const filledBody = template ? fillTemplate(template.body, variables) : "";
-  const allVarsFilled = varNumbers.every((n) => (variables[n] ?? "").trim().length > 0);
+  const allVarsFilled = allVariablesFilled(varKeys, variables);
 
   function validateForSend(): string | null {
     if (!name.trim()) return lang === "tr" ? "Kampanya adı gerekli." : "Campaign name is required.";
@@ -201,7 +191,7 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
             >
               {audiences.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.label} · {a.count.toLocaleString("en-US")}
+                  {a.label} · {a.count.toLocaleString("tr-TR")}
                 </option>
               ))}
             </select>
@@ -225,14 +215,16 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
                   <span className={cnBadge(CATEGORY_TONE[template.category])}>
                     {CATEGORY_LABEL[template.category][lang]}
                   </span>
-                  <span className="label-mono text-muted-foreground">{lang === "tr" ? "onaylı" : "approved"}</span>
+                  <span className="label-mono text-muted-foreground" title={lang === "tr" ? "Demo durumu — gerçek Meta onayı değil" : "Demo status — not a real Meta approval"}>
+                    {lang === "tr" ? "onaylı (demo)" : "approved (demo)"}
+                  </span>
                 </div>
 
-                {varNumbers.length > 0 && (
+                {varKeys.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[11px] font-medium text-muted-foreground">{lang === "tr" ? "Değişkenler" : "Variables"}</p>
                     <div className="grid grid-cols-2 gap-2">
-                      {varNumbers.map((n) => (
+                      {varKeys.map((n) => (
                         <label key={n} className="space-y-1">
                           <span className="text-[10.5px] text-muted-foreground">{`{{${n}}}`}</span>
                           <input
@@ -258,14 +250,14 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-border bg-muted/30 p-3">
               <p className="text-[11px] text-muted-foreground">{lang === "tr" ? "Alıcı sayısı" : "Recipient count"}</p>
-              <p className="tnum mt-1 text-lg font-bold leading-none">{recipientCount.toLocaleString("en-US")}</p>
+              <p className="tnum mt-1 text-lg font-bold leading-none">{recipientCount.toLocaleString("tr-TR")}</p>
             </div>
             <div className="rounded-xl border border-border bg-muted/30 p-3">
               <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <ShieldCheck className="h-3 w-3" />
                 {lang === "tr" ? "WhatsApp onaylı" : "WhatsApp consent"}
               </p>
-              <p className="tnum mt-1 text-lg font-bold leading-none">{eligibleCount.toLocaleString("en-US")}</p>
+              <p className="tnum mt-1 text-lg font-bold leading-none">{eligibleCount.toLocaleString("tr-TR")}</p>
             </div>
           </div>
 

@@ -19,28 +19,28 @@ export interface DStat {
 
 export const channelStats: Record<"all" | "email" | "sms" | "whatsapp", DStat[]> = {
   all: [
-    { key: "customers", label: { tr: "Müşteriler", en: "Customers" }, value: "48,920", delta: 4.8, hint: { tr: "geçen aya göre", en: "vs last month" }, color: "var(--color-chip-open)" },
+    { key: "customers", label: { tr: "Müşteriler", en: "Customers" }, value: "48.920", delta: 4.8, hint: { tr: "geçen aya göre", en: "vs last month" }, color: "var(--color-chip-open)" },
     { key: "repeat", label: { tr: "Tekrar satın alma", en: "Repeat purchase" }, value: "18.4%", delta: 2.6, hint: { tr: "son 90 gün", en: "last 90 days" }, color: "var(--color-chip-click)" },
-    { key: "ltv", label: { tr: "Ort. LTV", en: "Avg LTV" }, value: "$286", delta: 5.1, hint: { tr: "tüm müşteriler", en: "all customers" }, color: "var(--color-chip-bounce)" },
-    { key: "rev", label: { tr: "Otomasyon geliri", en: "Automation revenue" }, value: "$38,140", delta: 12.4, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
+    { key: "ltv", label: { tr: "Ort. LTV", en: "Avg LTV" }, value: "₺286", delta: 5.1, hint: { tr: "tüm müşteriler", en: "all customers" }, color: "var(--color-chip-bounce)" },
+    { key: "rev", label: { tr: "Otomasyon geliri", en: "Automation revenue" }, value: "₺38.140", delta: 12.4, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
   ],
   email: [
-    { key: "sent", label: { tr: "E-posta gönderildi", en: "Emails sent" }, value: "89,570", delta: 6.2, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-open)" },
+    { key: "sent", label: { tr: "E-posta gönderildi", en: "Emails sent" }, value: "89.570", delta: 6.2, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-open)" },
     { key: "open", label: { tr: "Açılma oranı", en: "Open rate" }, value: "42.6%", delta: 2.1, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-click)" },
     { key: "click", label: { tr: "Tıklama oranı", en: "Click rate" }, value: "6.9%", delta: 0.8, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-bounce)" },
-    { key: "rev", label: { tr: "E-postadan gelir", en: "Revenue from email" }, value: "$29,830", delta: 11.1, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
+    { key: "rev", label: { tr: "E-postadan gelir", en: "Revenue from email" }, value: "₺29.830", delta: 11.1, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
   ],
   sms: [
-    { key: "sent", label: { tr: "SMS gönderildi", en: "SMS sent" }, value: "12,640", delta: 9.4, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-open)" },
+    { key: "sent", label: { tr: "SMS gönderildi", en: "SMS sent" }, value: "12.640", delta: 9.4, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-open)" },
     { key: "delivered", label: { tr: "Teslim oranı", en: "Delivery rate" }, value: "97.8%", delta: 0.6, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-deliver)" },
     { key: "click", label: { tr: "Tıklama oranı", en: "Click rate" }, value: "11.3%", delta: 1.9, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-bounce)" },
-    { key: "rev", label: { tr: "SMS'ten gelir", en: "Revenue from SMS" }, value: "$8,310", delta: 16.7, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
+    { key: "rev", label: { tr: "SMS'ten gelir", en: "Revenue from SMS" }, value: "₺8.310", delta: 16.7, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
   ],
   whatsapp: [
-    { key: "sent", label: { tr: "WhatsApp gönderildi", en: "WhatsApp sent" }, value: "7,420", delta: 21.3, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-success)" },
+    { key: "sent", label: { tr: "WhatsApp gönderildi", en: "WhatsApp sent" }, value: "7.420", delta: 21.3, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-success)" },
     { key: "read", label: { tr: "Okunma oranı", en: "Read rate" }, value: "88.2%", delta: 1.4, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-open)" },
     { key: "click", label: { tr: "Tıklama oranı", en: "Click rate" }, value: "19.6%", delta: 3.2, hint: { tr: "son 30 gün", en: "last 30 days" }, color: "var(--color-chip-bounce)" },
-    { key: "rev", label: { tr: "WhatsApp'tan gelir", en: "Revenue from WhatsApp" }, value: "$11,960", delta: 24.5, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
+    { key: "rev", label: { tr: "WhatsApp'tan gelir", en: "Revenue from WhatsApp" }, value: "₺11.960", delta: 24.5, hint: { tr: "bu ay", en: "this month" }, color: "var(--color-chip-revenue)" },
   ],
 };
 /** Back-compat alias — the "all channels" stat row. */
@@ -109,7 +109,7 @@ export const whatsappTemplates: WhatsappTemplate[] = [
 
 /* ── Email template library ──────────────────────────────────────────────── */
 export type EmailBlock = { kind: "logo" | "hero" | "text" | "button" | "products" | "footer"; text?: string };
-export type TemplateLibraryCategory = "Hoş Geldin" | "Sepet" | "Win-back" | "Satış" | "VIP" | "Bilgilendirme" | "Satın Alma Sonrası";
+export type TemplateLibraryCategory = "Hoş Geldin" | "Sepet" | "Win-back" | "Satış" | "VIP" | "Bilgilendirme" | "Satın Alma Sonrası" | "Ürün Lansmanı" | "Yeniden Sipariş";
 
 export interface EmailTemplate {
   id: string;
@@ -121,6 +121,8 @@ export interface EmailTemplate {
   blocks: EmailBlock[];
   /** Usable as a step inside an automation flow, not just a one-off campaign. */
   usableInAutomation?: boolean;
+  /** Archived templates are hidden from the default library/"Kullan" flow but not deleted. */
+  archived?: boolean;
 }
 
 export const emailTemplates: EmailTemplate[] = [
@@ -129,14 +131,14 @@ export const emailTemplates: EmailTemplate[] = [
     name: "Hoş Geldin İndirimi",
     category: "Hoş Geldin",
     updatedAt: "2026-08-20",
-    subject: "Aramıza hoş geldin 👋",
-    previewText: "İlk siparişine özel %10 indirim hediyemiz.",
+    subject: "Aramıza hoş geldin {{ad}} 👋",
+    previewText: "İlk siparişine özel indirim hediyemiz.",
     usableInAutomation: true,
     blocks: [
       { kind: "logo" },
-      { kind: "hero", text: "Hoş geldin 👋" },
-      { kind: "text", text: "Burada olduğun için mutluyuz. Teşekkür olarak ilk siparişine %10 indirim hazırladık." },
-      { kind: "button", text: "%10 indirimi kullan" },
+      { kind: "hero", text: "Hoş geldin {{ad}} 👋" },
+      { kind: "text", text: "Burada olduğun için mutluyuz. Teşekkür olarak ilk siparişine özel {{indirim_kodu}} kodunu hazırladık." },
+      { kind: "button", text: "{{indirim_kodu}} kodunu kullan" },
       { kind: "footer" },
     ],
   },
@@ -145,13 +147,13 @@ export const emailTemplates: EmailTemplate[] = [
     name: "Sepetini Unutma",
     category: "Sepet",
     updatedAt: "2026-08-14",
-    subject: "Bir şey unuttun galiba…",
-    previewText: "Sepetin seni bekliyor, tükenmeden tamamla.",
+    subject: "{{ad}}, bir şey unuttun galiba…",
+    previewText: "{{urun_adi}} seni bekliyor, tükenmeden tamamla.",
     usableInAutomation: true,
     blocks: [
       { kind: "logo" },
       { kind: "hero", text: "Hâlâ düşünüyor musun?" },
-      { kind: "text", text: "Sepetin seni bekliyor. Tükenmeden siparişini tamamla." },
+      { kind: "text", text: "Merhaba {{ad}}, sepetindeki {{urun_adi}} seni bekliyor. Tükenmeden siparişini tamamla." },
       { kind: "button", text: "Sepete dön" },
       { kind: "products" },
       { kind: "footer" },
@@ -219,6 +221,38 @@ export const emailTemplates: EmailTemplate[] = [
       { kind: "footer" },
     ],
   },
+  {
+    id: "et7",
+    name: "Ürün Tanıtımı",
+    category: "Ürün Lansmanı",
+    updatedAt: "2026-09-01",
+    subject: "Yeni: {{urun_adi}} çıktı 🎉",
+    previewText: "Merakla beklenen {{urun_adi}} artık mağazada.",
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "{{urun_adi}} ile tanış" },
+      { kind: "text", text: "Merhaba {{ad}}, en çok beklenen ürünümüz {{urun_adi}} artık mağazamızda. Stoklar sınırlı, kaçırma." },
+      { kind: "button", text: "{{urun_adi}} ürününü incele" },
+      { kind: "products" },
+      { kind: "footer" },
+    ],
+  },
+  {
+    id: "et8",
+    name: "Yeniden Sipariş Hatırlatması",
+    category: "Yeniden Sipariş",
+    updatedAt: "2026-08-29",
+    subject: "{{ad}}, {{urun_adi}} tükenmek üzere mi?",
+    previewText: "Favorini kaçırma, tek tıkla yeniden sipariş ver.",
+    usableInAutomation: true,
+    blocks: [
+      { kind: "logo" },
+      { kind: "hero", text: "Yeniden sipariş zamanı" },
+      { kind: "text", text: "Merhaba {{ad}}, genelde bu dönemde {{urun_adi}} yeniliyorsun. Elin boşta kalmasın diye {{indirim_kodu}} kodunu hazırladık." },
+      { kind: "button", text: "Yeniden sipariş ver" },
+      { kind: "footer" },
+    ],
+  },
 ];
 
 /* ── SMS template library ────────────────────────────────────────────────── */
@@ -229,6 +263,8 @@ export interface SmsTemplate {
   updatedAt: string;
   body: string;
   usableInAutomation?: boolean;
+  /** Archived templates are hidden from the default library/"Kullan" flow but not deleted. */
+  archived?: boolean;
 }
 
 export const smsTemplates: SmsTemplate[] = [
@@ -237,7 +273,7 @@ export const smsTemplates: SmsTemplate[] = [
     name: "Sepet Hatırlatma",
     category: "Sepet",
     updatedAt: "2026-08-18",
-    body: "Hâlâ düşünüyor musun? Sepetin seni bekliyor — siparişini tamamla: urbc.co/sepet",
+    body: "Merhaba {{ad}}, {{urun_adi}} sepetinde seni bekliyor. {{indirim_kodu}} koduyla tamamla: urbc.co/sepet",
     usableInAutomation: true,
   },
   {
@@ -252,14 +288,14 @@ export const smsTemplates: SmsTemplate[] = [
     name: "VIP İndirimi",
     category: "VIP",
     updatedAt: "2026-08-22",
-    body: "Sen VIP'sin 💜 yeni koleksiyona herkesten 24 saat önce eriş: urbc.co/vip",
+    body: "Sen VIP'sin {{ad}} 💜 yeni koleksiyona herkesten 24 saat önce eriş: urbc.co/vip",
   },
   {
     id: "st4",
     name: "Win-back Mesajı",
     category: "Win-back",
     updatedAt: "2026-08-06",
-    body: "Seni özledik 💜 geri dönüşe özel %15 indirim: urbc.co/geri-don",
+    body: "Seni özledik {{ad}} 💜 geri dönüşe özel {{indirim_kodu}} kodu: urbc.co/geri-don",
     usableInAutomation: true,
   },
 ];
@@ -785,9 +821,21 @@ export interface EngageForm {
   title: string;
   description: string;
   ctaText: string;
+  /** Shown on successful submission. */
+  successMessage: string;
   collectEmail: boolean;
   collectPhone: boolean;
-  consentRequired: boolean;
+  /** Free-text note/request field — for contact & quote-request forms. */
+  collectMessage: boolean;
+  /** A required, non-marketing acknowledgment ("Aydınlatma metnini okudum") —
+   * standard for any form collecting personal data, distinct from marketing
+   * consent below. Always required when shown; never pre-checked. */
+  requiresPrivacyAck: boolean;
+  /** The marketing opt-in checkbox. Always optional and unchecked by default
+   * when shown — submitting the form must never imply marketing consent on
+   * its own. A pure contact/quote form sets this false: no such checkbox,
+   * so there is nothing to conflate with the contact request. */
+  showMarketingConsent: boolean;
   targetSegmentId: string;
   views: number;
   submissions: number;
@@ -803,9 +851,12 @@ export const forms: EngageForm[] = [
     title: "İlk siparişine %10 indirim",
     description: "E-posta adresini bırak, %10 indirim kodun hemen gelsin.",
     ctaText: "İndirimi al",
+    successMessage: "İndirim kodun gönderildi! Gelen kutunu kontrol et — spam klasörünü de unutma.",
     collectEmail: true,
     collectPhone: false,
-    consentRequired: true,
+    collectMessage: false,
+    requiresPrivacyAck: true,
+    showMarketingConsent: true,
     targetSegmentId: "seg-first-time",
     views: 84200,
     submissions: 6120,
@@ -819,9 +870,12 @@ export const forms: EngageForm[] = [
     title: "Bültenimize katıl",
     description: "Yeni koleksiyonlardan ve kampanyalardan ilk sen haberdar ol.",
     ctaText: "Katıl",
+    successMessage: "Aramıza hoş geldin! Bültenimiz kısa süre içinde gelen kutunda olacak.",
     collectEmail: true,
     collectPhone: false,
-    consentRequired: true,
+    collectMessage: false,
+    requiresPrivacyAck: true,
+    showMarketingConsent: true,
     targetSegmentId: "l1",
     views: 51400,
     submissions: 3840,
@@ -829,19 +883,22 @@ export const forms: EngageForm[] = [
   },
   {
     id: "f3",
-    name: "VIP Liste Başvurusu",
+    name: "İletişime Geç",
     type: "landing",
-    status: "draft",
-    title: "VIP listeye katıl",
-    description: "Erken erişim, özel indirimler ve daha fazlası için VIP listeye katıl.",
-    ctaText: "Başvur",
+    status: "active",
+    title: "Bize ulaş",
+    description: "Sorunuz mu var, toplu sipariş için teklif mi istiyorsunuz? Formu doldurun, ekibimiz size dönsün.",
+    ctaText: "Talebi gönder",
+    successMessage: "Talebin bize ulaştı. Ekibimiz en kısa sürede seninle iletişime geçecek.",
     collectEmail: true,
     collectPhone: true,
-    consentRequired: true,
-    targetSegmentId: "seg-vip",
-    views: 0,
-    submissions: 0,
-    updatedAt: "2026-09-02",
+    collectMessage: true,
+    requiresPrivacyAck: true,
+    showMarketingConsent: false,
+    targetSegmentId: "l1",
+    views: 6400,
+    submissions: 212,
+    updatedAt: "2026-09-04",
   },
   {
     id: "f4",
@@ -851,15 +908,33 @@ export const forms: EngageForm[] = [
     title: "Sepetini SMS ile hatırlatalım mı?",
     description: "Telefon numaranı bırak, sepetini unuttuğunda sana haber verelim.",
     ctaText: "Numaramı bırak",
+    successMessage: "Kaydettik! Sepetini unutursan sana SMS ile hatırlatacağız.",
     collectEmail: false,
     collectPhone: true,
-    consentRequired: true,
+    collectMessage: false,
+    requiresPrivacyAck: true,
+    showMarketingConsent: true,
     targetSegmentId: "seg-abandoned-cart",
     views: 18900,
     submissions: 940,
     updatedAt: "2026-07-22",
   },
 ];
+
+/* ── Form submissions (public /f/[id] route writes here) ────────────────────── */
+export interface FormSubmission {
+  id: string;
+  formId: string;
+  email: string;
+  phone: string;
+  message: string;
+  marketingConsent: boolean;
+  consentSource: string; // e.g. "form:f1"
+  consentChannel: "email" | "sms" | "none";
+  at: string;
+}
+
+export const formSubmissions: FormSubmission[] = [];
 
 /* ── Subscriber growth over time (area chart) ──────────────────────────────── */
 export const growth: { label: string; value: number }[] = [

@@ -13,6 +13,9 @@ import {
   X,
   Monitor,
   Smartphone,
+  Link2,
+  Check,
+  Code2,
 } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, audienceOptions } from "@/lib/store";
@@ -47,8 +50,23 @@ export default function FormsPage() {
   const [creating, setCreating] = useState(false);
   const [previewing, setPreviewing] = useState<EngageForm | null>(null);
   const [deleting, setDeleting] = useState<EngageForm | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const audiences = useMemo(() => audienceOptions(lists, segments, lang), [lists, segments, lang]);
+
+  function formUrl(id: string) {
+    return typeof window !== "undefined" ? `${window.location.origin}/f/${id}` : `/f/${id}`;
+  }
+
+  async function copyLink(id: string) {
+    try {
+      await navigator.clipboard.writeText(formUrl(id));
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((v) => (v === id ? null : v)), 1600);
+    } catch {
+      // clipboard blocked — link is still visible/selectable in the preview modal
+    }
+  }
 
   const rows = forms.filter(
     (f) =>
@@ -184,6 +202,11 @@ export default function FormsPage() {
                     <td className="py-3 text-[13px] text-muted-foreground">{formatDate(f.updatedAt)}</td>
                     <td className="py-3 pr-4">
                       <div className="flex items-center justify-end gap-1">
+                        {f.status === "active" && (
+                          <button onClick={() => copyLink(f.id)} aria-label={lang === "tr" ? "Bağlantıyı kopyala" : "Copy link"} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                            {copiedId === f.id ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
+                          </button>
+                        )}
                         <button onClick={() => setPreviewing(f)} aria-label={lang === "tr" ? "Önizle" : "Preview"} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                           <Eye className="h-3.5 w-3.5" />
                         </button>
@@ -195,7 +218,8 @@ export default function FormsPage() {
                         </button>
                         <button
                           onClick={() => updateForm(f.id, { status: f.status === "active" ? "paused" : "active" })}
-                          aria-label={lang === "tr" ? "Aktif/Pasif" : "Toggle active"}
+                          aria-label={f.status === "active" ? (lang === "tr" ? "Yayından kaldır" : "Unpublish") : (lang === "tr" ? "Yayınla" : "Publish")}
+                          title={f.status === "active" ? (lang === "tr" ? "Yayından kaldır" : "Unpublish") : (lang === "tr" ? "Yayınla" : "Publish")}
                           className={cn("grid h-7 w-7 place-items-center rounded-md transition-colors hover:bg-muted", f.status === "active" ? "text-success" : "text-muted-foreground hover:text-foreground")}
                         >
                           <Power className="h-3.5 w-3.5" />
@@ -267,9 +291,12 @@ function FormEditorModal({
   const [title, setTitle] = useState(form?.title ?? "");
   const [description, setDescription] = useState(form?.description ?? "");
   const [ctaText, setCtaText] = useState(form?.ctaText ?? (lang === "tr" ? "Katıl" : "Join"));
+  const [successMessage, setSuccessMessage] = useState(form?.successMessage ?? (lang === "tr" ? "Teşekkürler! Kaydını aldık." : "Thanks! We've got your submission."));
   const [collectEmail, setCollectEmail] = useState(form?.collectEmail ?? true);
   const [collectPhone, setCollectPhone] = useState(form?.collectPhone ?? false);
-  const [consentRequired, setConsentRequired] = useState(form?.consentRequired ?? true);
+  const [collectMessage, setCollectMessage] = useState(form?.collectMessage ?? false);
+  const [requiresPrivacyAck, setRequiresPrivacyAck] = useState(form?.requiresPrivacyAck ?? true);
+  const [showMarketingConsent, setShowMarketingConsent] = useState(form?.showMarketingConsent ?? true);
   const [targetSegmentId, setTargetSegmentId] = useState(form?.targetSegmentId ?? audiences[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -278,8 +305,12 @@ function FormEditorModal({
     if (!name.trim()) return setError(lang === "tr" ? "Form adı gerekli." : "Form name is required.");
     if (!title.trim()) return setError(lang === "tr" ? "Başlık gerekli." : "Title is required.");
     if (!collectEmail && !collectPhone) return setError(lang === "tr" ? "En az bir alan (e-posta veya telefon) açık olmalı." : "At least one field (email or phone) must be enabled.");
+    if (!successMessage.trim()) return setError(lang === "tr" ? "Başarı mesajı gerekli." : "Success message is required.");
     setError(null);
-    const payload = { name: name.trim(), type, status, title: title.trim(), description: description.trim(), ctaText: ctaText.trim(), collectEmail, collectPhone, consentRequired, targetSegmentId };
+    const payload = {
+      name: name.trim(), type, status, title: title.trim(), description: description.trim(), ctaText: ctaText.trim(),
+      successMessage: successMessage.trim(), collectEmail, collectPhone, collectMessage, requiresPrivacyAck, showMarketingConsent, targetSegmentId,
+    };
     if (form) updateForm(form.id, payload);
     else addForm(payload);
     setSaved(true);
@@ -326,6 +357,9 @@ function FormEditorModal({
           <ModalField label={lang === "tr" ? "CTA metni" : "CTA text"}>
             <input value={ctaText} onChange={(e) => setCtaText(e.target.value)} className={modalInputCls} />
           </ModalField>
+          <ModalField label={lang === "tr" ? "Başarı mesajı" : "Success message"}>
+            <textarea value={successMessage} onChange={(e) => setSuccessMessage(e.target.value)} rows={2} className={cn(modalInputCls, "h-auto resize-none py-2")} />
+          </ModalField>
           <ModalField label={lang === "tr" ? "Hedef segment" : "Target segment"}>
             <select value={targetSegmentId} onChange={(e) => setTargetSegmentId(e.target.value)} className={modalInputCls}>
               {audiences.map((a) => (
@@ -333,10 +367,32 @@ function FormEditorModal({
               ))}
             </select>
           </ModalField>
-          <div className="grid grid-cols-3 gap-2 text-[12.5px]">
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={collectEmail} onChange={(e) => setCollectEmail(e.target.checked)} /> {lang === "tr" ? "E-posta" : "Email"}</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={collectPhone} onChange={(e) => setCollectPhone(e.target.checked)} /> {lang === "tr" ? "Telefon" : "Phone"}</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={consentRequired} onChange={(e) => setConsentRequired(e.target.checked)} /> {lang === "tr" ? "İzin onayı" : "Consent"}</label>
+          <div>
+            <p className="text-[12.5px] font-medium text-foreground">{lang === "tr" ? "Alanlar" : "Fields"}</p>
+            <div className="mt-1.5 grid grid-cols-3 gap-2 text-[12.5px]">
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={collectEmail} onChange={(e) => setCollectEmail(e.target.checked)} /> {lang === "tr" ? "E-posta" : "Email"}</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={collectPhone} onChange={(e) => setCollectPhone(e.target.checked)} /> {lang === "tr" ? "Telefon" : "Phone"}</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={collectMessage} onChange={(e) => setCollectMessage(e.target.checked)} /> {lang === "tr" ? "Mesaj" : "Message"}</label>
+            </div>
+          </div>
+          <div>
+            <p className="text-[12.5px] font-medium text-foreground">{lang === "tr" ? "Onaylar" : "Consent"}</p>
+            <div className="mt-1.5 space-y-1.5 text-[12.5px]">
+              <label className="flex items-start gap-1.5">
+                <input type="checkbox" className="mt-0.5" checked={requiresPrivacyAck} onChange={(e) => setRequiresPrivacyAck(e.target.checked)} />
+                <span>
+                  {lang === "tr" ? "Aydınlatma metni onayı zorunlu" : "Require the privacy-notice acknowledgment"}
+                  <span className="block text-[11px] text-muted-foreground">{lang === "tr" ? "Kişisel veri toplayan her formda bulunmalı — gönderim öncesi zorunludur." : "Required on any form that collects personal data — mandatory to submit."}</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-1.5">
+                <input type="checkbox" className="mt-0.5" checked={showMarketingConsent} onChange={(e) => setShowMarketingConsent(e.target.checked)} />
+                <span>
+                  {lang === "tr" ? "Pazarlama izni kutusu göster" : "Show the marketing opt-in checkbox"}
+                  <span className="block text-[11px] text-muted-foreground">{lang === "tr" ? "Her zaman isteğe bağlı ve başlangıçta işaretsizdir." : "Always optional and unchecked by default."}</span>
+                </span>
+              </label>
+            </div>
           </div>
           {error && <p className="text-[12.5px] font-medium text-destructive">{error}</p>}
           {saved && <p className="text-[12.5px] font-medium text-success">{lang === "tr" ? "Form kaydedildi." : "Form saved."}</p>}
@@ -351,9 +407,23 @@ function FormEditorModal({
 
 function FormPreviewModal({ form, lang, onClose }: { form: EngageForm; lang: "tr" | "en"; onClose: () => void }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [copied, setCopied] = useState<"link" | "embed" | null>(null);
+  const url = typeof window !== "undefined" ? `${window.location.origin}/f/${form.id}` : `/f/${form.id}`;
+  const embedCode = `<iframe src="${url}" title="${form.name}" style="width:100%;max-width:420px;height:520px;border:0"></iframe>`;
+
+  async function copy(text: string, which: "link" | "embed") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+      setTimeout(() => setCopied((v) => (v === which ? null : v)), 1600);
+    } catch {
+      // clipboard blocked — text is still selectable below
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-pop" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-pop" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-[15px] font-bold tracking-tight">{lang === "tr" ? "Önizleme" : "Preview"}</h2>
           <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/30 p-0.5">
@@ -375,11 +445,18 @@ function FormPreviewModal({ form, lang, onClose }: { form: EngageForm; lang: "tr
             <div className="mt-4 space-y-2">
               {form.collectEmail && <div className="h-9 rounded-lg border border-input bg-muted/30 px-3 text-left text-[12px] leading-9 text-muted-foreground/70">{lang === "tr" ? "E-posta adresi" : "Email address"}</div>}
               {form.collectPhone && <div className="h-9 rounded-lg border border-input bg-muted/30 px-3 text-left text-[12px] leading-9 text-muted-foreground/70">{lang === "tr" ? "Telefon" : "Phone"}</div>}
+              {form.collectMessage && <div className="h-16 rounded-lg border border-input bg-muted/30 px-3 pt-2 text-left text-[12px] text-muted-foreground/70">{lang === "tr" ? "Mesajınız" : "Your message"}</div>}
             </div>
-            {form.consentRequired && (
+            {form.requiresPrivacyAck && (
               <label className="mt-3 flex items-start gap-1.5 text-left text-[10.5px] text-muted-foreground">
                 <input type="checkbox" disabled className="mt-0.5" />
-                {lang === "tr" ? "Pazarlama iletişimi almayı kabul ediyorum." : "I agree to receive marketing communications."}
+                {lang === "tr" ? "Aydınlatma metnini okudum ve kabul ediyorum. *" : "I've read and accept the privacy notice. *"}
+              </label>
+            )}
+            {form.showMarketingConsent && (
+              <label className="mt-2 flex items-start gap-1.5 text-left text-[10.5px] text-muted-foreground">
+                <input type="checkbox" disabled className="mt-0.5" />
+                {lang === "tr" ? "Kampanya ve indirimlerden haberdar olmak istiyorum (opsiyonel)." : "I'd like to hear about offers and campaigns (optional)."}
               </label>
             )}
             <button disabled className="mt-4 w-full rounded-lg bg-primary py-2 text-[12.5px] font-semibold text-primary-foreground opacity-90">
@@ -387,6 +464,33 @@ function FormPreviewModal({ form, lang, onClose }: { form: EngageForm; lang: "tr
             </button>
           </div>
         </div>
+
+        {form.status === "active" ? (
+          <div className="mt-4 space-y-2">
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">{lang === "tr" ? "Paylaşılabilir bağlantı" : "Shareable link"}</p>
+              <div className="mt-1 flex items-center gap-1.5">
+                <input readOnly value={url} className="h-8 flex-1 truncate rounded-md border border-border bg-muted/30 px-2 text-[11px] text-muted-foreground" />
+                <button onClick={() => copy(url, "link")} className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-muted">
+                  {copied === "link" ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">{lang === "tr" ? "Gömme kodu" : "Embed code"}</p>
+              <div className="mt-1 flex items-center gap-1.5">
+                <input readOnly value={embedCode} className="h-8 flex-1 truncate rounded-md border border-border bg-muted/30 px-2 font-mono text-[10.5px] text-muted-foreground" />
+                <button onClick={() => copy(embedCode, "embed")} className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-muted">
+                  {copied === "embed" ? <Check className="h-3.5 w-3.5 text-success" /> : <Code2 className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-4 rounded-lg bg-muted/40 px-3 py-2 text-center text-[11.5px] text-muted-foreground">
+            {lang === "tr" ? "Bağlantı ve gömme kodu yalnızca yayınlanan formlarda görünür." : "The link and embed code only appear for published forms."}
+          </p>
+        )}
       </div>
     </div>
   );

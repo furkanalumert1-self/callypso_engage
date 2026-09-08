@@ -5,8 +5,9 @@ import { X, Mail, Send, CalendarClock, FlaskConical, Save } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, genId, audienceOptions } from "@/lib/store";
 import type { EmailBlock, Campaign } from "@/lib/demo/data";
+import { templateVariablesIn, fillTemplate, allVariablesFilled } from "@/lib/merge-vars";
 
-export function EmailBlockPreview({ block }: { block: EmailBlock }) {
+export function EmailBlockPreview({ block, unsubscribeEmail }: { block: EmailBlock; unsubscribeEmail?: string }) {
   switch (block.kind) {
     case "logo":
       return (
@@ -39,13 +40,21 @@ export function EmailBlockPreview({ block }: { block: EmailBlock }) {
           ))}
         </div>
       );
-    case "footer":
+    case "footer": {
+      const href = unsubscribeEmail ? `/u/${encodeURIComponent(unsubscribeEmail)}` : undefined;
       return (
-        <div className="space-y-1 border-t border-border pt-2">
-          <div className="mx-auto h-1 w-1/2 rounded-full bg-border" />
-          <div className="mx-auto h-1 w-1/3 rounded-full bg-border" />
+        <div className="space-y-1.5 border-t border-border pt-2 text-center">
+          <p className="text-[9.5px] text-muted-foreground/70">UrbanCase · urbancase.com</p>
+          {href ? (
+            <a href={href} target="_blank" rel="noreferrer" className="text-[9.5px] text-primary underline underline-offset-2">
+              Abonelikten çık · Unsubscribe
+            </a>
+          ) : (
+            <p className="text-[9.5px] text-muted-foreground/70">Abonelikten çık · Unsubscribe</p>
+          )}
         </div>
       );
+    }
     default:
       return null;
   }
@@ -72,6 +81,7 @@ export function EmailComposer({
   const [previewText, setPreviewText] = useState(editCampaign?.message ?? "");
   const [audienceId, setAudienceId] = useState(audiences[0]?.id ?? "");
   const [templateId, setTemplateId] = useState(initialTemplateId ?? emailTemplates[0]?.id ?? "");
+  const [variables, setVariables] = useState<Record<string, string>>({});
   const [testEmail, setTestEmail] = useState("");
   const [testSent, setTestSent] = useState(false);
   const [scheduleDate, setScheduleDate] = useState("");
@@ -91,6 +101,7 @@ export function EmailComposer({
     setSubject(editCampaign?.subject ?? (!editCampaign && initialTemplateId ? (picked?.subject ?? "") : ""));
     setPreviewText(editCampaign?.message ?? (!editCampaign && initialTemplateId ? (picked?.previewText ?? "") : ""));
     setTemplateId(id);
+    setVariables({});
     setTestEmail("");
     setTestSent(false);
     setScheduleDate("");
@@ -103,9 +114,13 @@ export function EmailComposer({
 
   const template = emailTemplates.find((t) => t.id === templateId) ?? emailTemplates[0];
   const audience = audiences.find((a) => a.id === audienceId);
+  const varKeys = templateVariablesIn([subject, previewText, ...template.blocks.map((b) => b.text)]);
+  const allVarsFilled = allVariablesFilled(varKeys, variables);
+  const resolvedBlocks: EmailBlock[] = template.blocks.map((b) => (b.text ? { ...b, text: fillTemplate(b.text, variables) } : b));
 
   function applyTemplate(id: string) {
     setTemplateId(id);
+    setVariables({});
     const t = emailTemplates.find((x) => x.id === id);
     if (t && !subject) setSubject(t.subject);
     if (t && !previewText) setPreviewText(t.previewText);
@@ -115,6 +130,7 @@ export function EmailComposer({
     if (!name.trim()) return lang === "tr" ? "Kampanya adı gerekli." : "Campaign name is required.";
     if (!subject.trim()) return lang === "tr" ? "Konu gerekli." : "Subject is required.";
     if (!audience) return lang === "tr" ? "Kitle/segment seç." : "Choose an audience/segment.";
+    if (!allVarsFilled) return lang === "tr" ? "Şablondaki tüm değişkenleri doldur." : "Fill in all template variables.";
     return null;
   }
 
@@ -123,8 +139,8 @@ export function EmailComposer({
       id: editCampaign?.id ?? genId("e"),
       name: name.trim() || (lang === "tr" ? "Adsız kampanya" : "Untitled campaign"),
       channel: "email",
-      subject: subject.trim(),
-      message: previewText.trim(),
+      subject: fillTemplate(subject.trim(), variables),
+      message: fillTemplate(previewText.trim(), variables),
       senderId: sender.trim(),
       type: "campaign",
       audience: { tr: audience?.label ?? "—", en: audience?.label ?? "—" },
@@ -138,7 +154,7 @@ export function EmailComposer({
       opened: 0,
       clicked: 0,
       links: [],
-      preview: template.blocks,
+      preview: resolvedBlocks,
     };
   }
 
@@ -155,7 +171,7 @@ export function EmailComposer({
   }
 
   function sendTest() {
-    if (!testEmail) return;
+    if (!testEmail || !allVarsFilled) return;
     setTestSent(true);
   }
 
@@ -222,7 +238,7 @@ export function EmailComposer({
               <Field label={lang === "tr" ? "Kitle / Segment" : "Audience / Segment"}>
                 <select value={audienceId} onChange={(e) => setAudienceId(e.target.value)} className={inputCls}>
                   {audiences.map((a) => (
-                    <option key={a.id} value={a.id}>{a.label} · {a.count.toLocaleString("en-US")}</option>
+                    <option key={a.id} value={a.id}>{a.label} · {a.count.toLocaleString("tr-TR")}</option>
                   ))}
                 </select>
               </Field>
@@ -241,10 +257,29 @@ export function EmailComposer({
               </select>
             </Field>
 
+            {varKeys.length > 0 && (
+              <Field label={lang === "tr" ? "Kişiselleştirme değişkenleri" : "Personalization variables"}>
+                <div className="grid grid-cols-2 gap-2">
+                  {varKeys.map((k) => (
+                    <label key={k} className="space-y-1">
+                      <span className="text-[10.5px] text-muted-foreground">{`{{${k}}}`}</span>
+                      <input
+                        value={variables[k] ?? ""}
+                        onChange={(e) => setVariables((v) => ({ ...v, [k]: e.target.value }))}
+                        placeholder={lang === "tr" ? "Değer gir" : "Enter a value"}
+                        className="h-9 w-full rounded-md border border-input bg-card px-2 text-[12.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    </label>
+                  ))}
+                </div>
+                {!allVarsFilled && <p className="mt-1.5 text-[11px] text-muted-foreground">{lang === "tr" ? "Test/zamanlama/gönderim için tüm değişkenler doldurulmalı." : "All variables must be filled to test, schedule, or send."}</p>}
+              </Field>
+            )}
+
             <Field label={lang === "tr" ? "Test e-postası gönder" : "Send a test email"}>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input value={testEmail} onChange={(e) => { setTestEmail(e.target.value); setTestSent(false); }} placeholder="you@company.com" className={inputCls + " min-w-0 flex-1"} />
-                <button type="button" disabled={!testEmail} onClick={sendTest} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50">
+                <button type="button" disabled={!testEmail || !allVarsFilled} onClick={sendTest} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50">
                   <FlaskConical className="h-3.5 w-3.5" />
                   {lang === "tr" ? "Test gönder" : "Send test"}
                 </button>
@@ -283,11 +318,11 @@ export function EmailComposer({
         <div>
           <p className="label-mono mb-2 text-muted-foreground">{lang === "tr" ? "Önizleme" : "Preview"}</p>
           <div className="rounded-xl border border-border bg-muted/30 p-4">
-            <p className="truncate text-[12.5px] font-semibold">{subject || (lang === "tr" ? "(konu yok)" : "(no subject)")}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{previewText || (lang === "tr" ? "(önizleme metni yok)" : "(no preview text)")}</p>
+            <p className="truncate text-[12.5px] font-semibold">{fillTemplate(subject, variables) || (lang === "tr" ? "(konu yok)" : "(no subject)")}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{fillTemplate(previewText, variables) || (lang === "tr" ? "(önizleme metni yok)" : "(no preview text)")}</p>
             <div className="mx-auto mt-3 max-w-[260px] space-y-2.5 rounded-lg border border-border bg-card p-4 shadow-soft">
-              {template.blocks.map((b, i) => (
-                <EmailBlockPreview key={i} block={b} />
+              {resolvedBlocks.map((b, i) => (
+                <EmailBlockPreview key={i} block={b} unsubscribeEmail={testEmail || "ornek@musteri.com"} />
               ))}
             </div>
           </div>

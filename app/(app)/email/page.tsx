@@ -18,7 +18,7 @@ const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
-  return `${d.getUTCDate()} ${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`;
+  return `${d.getUTCDate()} ${d.toLocaleString("tr-TR", { month: "short", timeZone: "UTC" })}`;
 }
 
 export default function EmailPage() {
@@ -178,7 +178,7 @@ export default function EmailPage() {
                       </div>
                     </td>
                     <td className="py-3 text-[13px] text-muted-foreground">{row.audience[lang]}</td>
-                    <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("en-US") : "—"}</span></td>
+                    <td className="py-3 text-right"><span className="tnum font-semibold">{row.sent > 0 ? row.sent.toLocaleString("tr-TR") : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum">{row.openRate > 0 ? `${row.openRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum">{row.clickRate > 0 ? `${row.clickRate}%` : "—"}</span></td>
                     <td className="py-3 text-right"><span className="tnum font-medium text-success">{row.revenue > 0 ? formatUsd(row.revenue) : "—"}</span></td>
