@@ -22,6 +22,7 @@ import {
   forms as seedForms,
   emailTemplates as seedEmailTemplates,
   smsTemplates as seedSmsTemplates,
+  whatsappTemplates as seedWhatsappTemplates,
   formSubmissions as seedFormSubmissions,
   type Campaign,
   type Subscriber,
@@ -31,6 +32,7 @@ import {
   type EngageForm,
   type EmailTemplate,
   type SmsTemplate,
+  type WhatsappTemplate,
   type FormSubmission,
 } from "@/lib/demo/data";
 
@@ -50,6 +52,7 @@ interface StoreShape {
   forms: EngageForm[];
   emailTemplates: EmailTemplate[];
   smsTemplates: SmsTemplate[];
+  whatsappTemplates: WhatsappTemplate[];
   formSubmissions: FormSubmission[];
   notifications: NotificationItem[];
 }
@@ -66,6 +69,7 @@ function seed(): StoreShape {
     forms: seedForms.map((f) => ({ ...f })),
     emailTemplates: seedEmailTemplates.map((t) => ({ ...t, blocks: t.blocks.map((b) => ({ ...b })) })),
     smsTemplates: seedSmsTemplates.map((t) => ({ ...t })),
+    whatsappTemplates: seedWhatsappTemplates.map((t) => ({ ...t })),
     formSubmissions: seedFormSubmissions.map((s) => ({ ...s })),
     notifications: [],
   };
@@ -99,6 +103,10 @@ interface StoreApi extends StoreShape {
   updateSmsTemplate: (id: string, patch: Partial<SmsTemplate>) => void;
   deleteSmsTemplate: (id: string) => void;
   duplicateSmsTemplate: (id: string) => void;
+  addWhatsappTemplate: (t: Omit<WhatsappTemplate, "id" | "updatedAt" | "status">) => string;
+  updateWhatsappTemplate: (id: string, patch: Partial<WhatsappTemplate>) => void;
+  deleteWhatsappTemplate: (id: string) => void;
+  duplicateWhatsappTemplate: (id: string) => void;
   incrementFormViews: (formId: string) => void;
   submitFormResponse: (input: {
     formId: string;
@@ -144,6 +152,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           forms: Array.isArray(parsed.forms) ? parsed.forms : base.forms,
           emailTemplates: Array.isArray(parsed.emailTemplates) ? parsed.emailTemplates : base.emailTemplates,
           smsTemplates: Array.isArray(parsed.smsTemplates) ? parsed.smsTemplates : base.smsTemplates,
+          whatsappTemplates: Array.isArray(parsed.whatsappTemplates) ? parsed.whatsappTemplates : base.whatsappTemplates,
           formSubmissions: Array.isArray(parsed.formSubmissions) ? parsed.formSubmissions : base.formSubmissions,
           notifications: Array.isArray(parsed.notifications) ? parsed.notifications : base.notifications,
         };
@@ -297,6 +306,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!src) return s;
           const copy: SmsTemplate = { ...src, id: genId("st"), name: `${src.name} - Kopya`, updatedAt: new Date().toISOString().slice(0, 10) };
           return { ...s, smsTemplates: [copy, ...s.smsTemplates] };
+        });
+      },
+
+      addWhatsappTemplate(input) {
+        const id = genId("wt");
+        // New templates always start pending — created-in-app content has
+        // no real Meta approval yet, so it must never be labeled approved.
+        const tpl: WhatsappTemplate = { ...input, id, status: "pending", updatedAt: new Date().toISOString().slice(0, 10) };
+        setState((s) => ({ ...s, whatsappTemplates: [tpl, ...s.whatsappTemplates] }));
+        return id;
+      },
+
+      updateWhatsappTemplate(id, patch) {
+        setState((s) => ({
+          ...s,
+          whatsappTemplates: s.whatsappTemplates.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString().slice(0, 10) } : t)),
+        }));
+      },
+
+      deleteWhatsappTemplate(id) {
+        setState((s) => ({ ...s, whatsappTemplates: s.whatsappTemplates.filter((t) => t.id !== id) }));
+      },
+
+      duplicateWhatsappTemplate(id) {
+        setState((s) => {
+          const src = s.whatsappTemplates.find((t) => t.id === id);
+          if (!src) return s;
+          // A duplicate is a new, unsubmitted template — it can't inherit
+          // the source's approval even if the source was approved.
+          const copy: WhatsappTemplate = { ...src, id: genId("wt"), name: `${src.name}_copy`, status: "pending", updatedAt: new Date().toISOString().slice(0, 10) };
+          return { ...s, whatsappTemplates: [copy, ...s.whatsappTemplates] };
         });
       },
 

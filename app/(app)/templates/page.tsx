@@ -13,30 +13,51 @@ import {
   X,
   Mail,
   MessageCircle,
+  MessageSquare,
   Workflow,
   Archive,
   ArchiveRestore,
+  CheckCircle2,
+  Clock,
+  XCircle,
 } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore } from "@/lib/store";
 import { cn, formatDate } from "@/lib/utils";
 import { EmailBlockPreview } from "@/components/app/email-composer";
-import type { EmailTemplate, SmsTemplate, TemplateLibraryCategory } from "@/lib/demo/data";
+import type { EmailTemplate, SmsTemplate, WhatsappTemplate, TemplateLibraryCategory, TemplateCategory, TemplateStatus } from "@/lib/demo/data";
 
-type ChannelFilter = "all" | "email" | "sms" | "automation";
+type ChannelFilter = "all" | "email" | "sms" | "whatsapp" | "automation";
 type LibraryItem =
   | { kind: "email"; item: EmailTemplate }
-  | { kind: "sms"; item: SmsTemplate };
+  | { kind: "sms"; item: SmsTemplate }
+  | { kind: "whatsapp"; item: WhatsappTemplate };
 
 const CATEGORIES: TemplateLibraryCategory[] = ["Hoş Geldin", "Sepet", "Win-back", "Satış", "VIP", "Bilgilendirme", "Satın Alma Sonrası", "Ürün Lansmanı", "Yeniden Sipariş"];
+
+// WhatsApp templates use Meta's own approval taxonomy — a separate concept
+// from the Email/SMS content categories above, so it isn't merged into
+// CATEGORIES and the category dropdown doesn't filter WhatsApp rows.
+const WA_CATEGORY_LABEL: Record<TemplateCategory, { tr: string; en: string }> = {
+  marketing: { tr: "Pazarlama", en: "Marketing" },
+  utility: { tr: "İşlemsel", en: "Utility" },
+  authentication: { tr: "Doğrulama", en: "Authentication" },
+};
+
+const WA_STATUS_META: Record<TemplateStatus, { tr: string; en: string; tone: string; icon: typeof CheckCircle2 }> = {
+  approved: { tr: "onaylı (demo)", en: "approved (demo)", tone: "text-success bg-success/10", icon: CheckCircle2 },
+  pending: { tr: "incelemede", en: "pending", tone: "text-warning-foreground bg-warning/15", icon: Clock },
+  rejected: { tr: "reddedildi", en: "rejected", tone: "text-destructive bg-destructive/10", icon: XCircle },
+};
 
 export default function TemplatesPage() {
   const { lang } = useLang();
   const router = useRouter();
   const {
-    emailTemplates, smsTemplates,
+    emailTemplates, smsTemplates, whatsappTemplates,
     deleteEmailTemplate, duplicateEmailTemplate, updateEmailTemplate,
     deleteSmsTemplate, duplicateSmsTemplate, updateSmsTemplate,
+    deleteWhatsappTemplate, duplicateWhatsappTemplate, updateWhatsappTemplate,
   } = useStore();
   const [channel, setChannel] = useState<ChannelFilter>("all");
   const [category, setCategory] = useState<"all" | TemplateLibraryCategory>("all");
@@ -50,36 +71,45 @@ export default function TemplatesPage() {
   const all: LibraryItem[] = [
     ...emailTemplates.map((item): LibraryItem => ({ kind: "email", item })),
     ...smsTemplates.map((item): LibraryItem => ({ kind: "sms", item })),
+    ...whatsappTemplates.map((item): LibraryItem => ({ kind: "whatsapp", item })),
   ];
 
   const rows = all.filter((row) => {
     if (!!row.item.archived !== showArchived) return false;
     if (channel === "email" && row.kind !== "email") return false;
     if (channel === "sms" && row.kind !== "sms") return false;
+    if (channel === "whatsapp" && row.kind !== "whatsapp") return false;
     if (channel === "automation" && !row.item.usableInAutomation) return false;
-    if (category !== "all" && row.item.category !== category) return false;
+    // WhatsApp uses Meta's own category taxonomy, not the Email/SMS content
+    // categories this dropdown filters — so it never hides WhatsApp rows.
+    if (category !== "all" && row.kind !== "whatsapp" && row.item.category !== category) return false;
     if (query && !row.item.name.toLowerCase().includes(query.toLowerCase())) return false;
     return true;
   });
 
   function useTemplate(row: LibraryItem) {
-    router.push(row.kind === "email" ? `/email?template=${row.item.id}` : `/sms?template=${row.item.id}`);
+    if (row.kind === "email") router.push(`/email?template=${row.item.id}`);
+    else if (row.kind === "sms") router.push(`/sms?template=${row.item.id}`);
+    else router.push(`/whatsapp?template=${row.item.id}`);
   }
 
   function remove(row: LibraryItem) {
     if (row.kind === "email") deleteEmailTemplate(row.item.id);
-    else deleteSmsTemplate(row.item.id);
+    else if (row.kind === "sms") deleteSmsTemplate(row.item.id);
+    else deleteWhatsappTemplate(row.item.id);
   }
 
   function duplicate(row: LibraryItem) {
     if (row.kind === "email") duplicateEmailTemplate(row.item.id);
-    else duplicateSmsTemplate(row.item.id);
+    else if (row.kind === "sms") duplicateSmsTemplate(row.item.id);
+    else duplicateWhatsappTemplate(row.item.id);
   }
 
   function toggleArchived(row: LibraryItem) {
     const archived = !row.item.archived;
     if (row.kind === "email") updateEmailTemplate(row.item.id, { archived });
-    else updateSmsTemplate(row.item.id, { archived });
+    else if (row.kind === "sms") updateSmsTemplate(row.item.id, { archived });
+    else updateWhatsappTemplate(row.item.id, { archived });
   }
 
   return (
@@ -88,7 +118,7 @@ export default function TemplatesPage() {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">{lang === "tr" ? "Şablonlar" : "Templates"}</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {lang === "tr" ? "Email ve SMS kampanyaları için yeniden kullanılabilir şablonlar." : "Reusable templates for your Email and SMS campaigns."}
+            {lang === "tr" ? "Email, SMS ve WhatsApp kampanyaları için yeniden kullanılabilir şablonlar." : "Reusable templates for your Email, SMS and WhatsApp campaigns."}
           </p>
         </div>
         <button
@@ -101,8 +131,8 @@ export default function TemplatesPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        {(["all", "email", "sms", "automation"] as ChannelFilter[]).map((c) => {
-          const label = c === "all" ? (lang === "tr" ? "Tüm Şablonlar" : "All templates") : c === "email" ? "Email" : c === "sms" ? "SMS" : (lang === "tr" ? "Otomasyon" : "Automation");
+        {(["all", "email", "sms", "whatsapp", "automation"] as ChannelFilter[]).map((c) => {
+          const label = c === "all" ? (lang === "tr" ? "Tüm Şablonlar" : "All templates") : c === "email" ? "Email" : c === "sms" ? "SMS" : c === "whatsapp" ? "WhatsApp" : (lang === "tr" ? "Otomasyon" : "Automation");
           const on = channel === c;
           return (
             <button
@@ -154,14 +184,32 @@ export default function TemplatesPage() {
         {rows.map((row) => (
           <div key={row.item.id} className="flex flex-col rounded-2xl border border-border bg-card p-4 shadow-soft">
             <div className="flex items-center gap-2">
-              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", row.kind === "email" ? "bg-primary/10 text-primary" : "bg-[color:var(--color-chip-click)]/10 text-[color:var(--color-chip-click)]")}>
-                {row.kind === "email" ? <Mail className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
+              <span className={cn(
+                "grid h-8 w-8 shrink-0 place-items-center rounded-lg",
+                row.kind === "email" ? "bg-primary/10 text-primary"
+                  : row.kind === "sms" ? "bg-[color:var(--color-chip-click)]/10 text-[color:var(--color-chip-click)]"
+                    : "bg-success/10 text-success",
+              )}>
+                {row.kind === "email" ? <Mail className="h-4 w-4" /> : row.kind === "sms" ? <MessageCircle className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[13.5px] font-semibold leading-tight">{row.item.name}</p>
-                <p className="text-[11px] text-muted-foreground">{row.item.category} · {formatDate(row.item.updatedAt)}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {row.kind === "whatsapp" ? WA_CATEGORY_LABEL[row.item.category][lang] : row.item.category} · {formatDate(row.item.updatedAt)}
+                </p>
               </div>
-              {row.item.usableInAutomation && (
+              {row.kind === "whatsapp" ? (
+                (() => {
+                  const st = WA_STATUS_META[row.item.status];
+                  const StIcon = st.icon;
+                  return (
+                    <span className={cn("ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold", st.tone)}>
+                      <StIcon className="h-3 w-3" />
+                      {lang === "tr" ? st.tr : st.en}
+                    </span>
+                  );
+                })()
+              ) : row.item.usableInAutomation && (
                 <span className="ml-auto grid h-6 w-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground" title={lang === "tr" ? "Otomasyonlarda kullanılabilir" : "Usable in automations"}>
                   <Workflow className="h-3.5 w-3.5" />
                 </span>
@@ -180,7 +228,12 @@ export default function TemplatesPage() {
             </div>
 
             <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-3">
-              <button onClick={() => useTemplate(row)} className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-primary text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90">
+              <button
+                onClick={() => useTemplate(row)}
+                disabled={row.kind === "whatsapp" && row.item.status !== "approved"}
+                title={row.kind === "whatsapp" && row.item.status !== "approved" ? (lang === "tr" ? "Kullanmadan önce onaylanması gerekiyor" : "Needs approval before it can be used") : undefined}
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-primary text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
                 {lang === "tr" ? "Kullan" : "Use"}
               </button>
               <button onClick={() => setPreviewing(row)} aria-label={lang === "tr" ? "Önizle" : "Preview"} className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
@@ -241,14 +294,20 @@ export default function TemplatesPage() {
 }
 
 function TemplateEditorModal({ existing, lang, onClose }: { existing: LibraryItem | null; lang: "tr" | "en"; onClose: () => void }) {
-  const { addEmailTemplate, updateEmailTemplate, addSmsTemplate, updateSmsTemplate } = useStore();
-  const [channel, setChannel] = useState<"email" | "sms">(existing?.kind ?? "email");
+  const { addEmailTemplate, updateEmailTemplate, addSmsTemplate, updateSmsTemplate, addWhatsappTemplate, updateWhatsappTemplate } = useStore();
+  const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">(existing?.kind ?? "email");
   const [name, setName] = useState(existing?.item.name ?? "");
-  const [category, setCategory] = useState<TemplateLibraryCategory>(existing?.item.category ?? "Satış");
+  const [category, setCategory] = useState<TemplateLibraryCategory>(
+    existing?.kind === "email" || existing?.kind === "sms" ? existing.item.category : "Satış",
+  );
+  const [waCategory, setWaCategory] = useState<TemplateCategory>(existing?.kind === "whatsapp" ? existing.item.category : "marketing");
   const [subject, setSubject] = useState(existing?.kind === "email" ? existing.item.subject : "");
   const [previewText, setPreviewText] = useState(existing?.kind === "email" ? existing.item.previewText : "");
   const [heroText, setHeroText] = useState(existing?.kind === "email" ? (existing.item.blocks.find((b) => b.kind === "hero")?.text ?? "") : "");
-  const [bodyText, setBodyText] = useState(existing?.kind === "email" ? (existing.item.blocks.find((b) => b.kind === "text")?.text ?? "") : (existing?.kind === "sms" ? existing.item.body : ""));
+  const [bodyText, setBodyText] = useState(
+    existing?.kind === "email" ? (existing.item.blocks.find((b) => b.kind === "text")?.text ?? "")
+      : existing?.kind === "sms" || existing?.kind === "whatsapp" ? existing.item.body : "",
+  );
   const [ctaText, setCtaText] = useState(existing?.kind === "email" ? (existing.item.blocks.find((b) => b.kind === "button")?.text ?? "") : "");
   const [ctaUrl, setCtaUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -257,7 +316,10 @@ function TemplateEditorModal({ existing, lang, onClose }: { existing: LibraryIte
   function submit() {
     if (!name.trim()) return setError(lang === "tr" ? "Şablon adı gerekli." : "Template name is required.");
     if (channel === "email" && !subject.trim()) return setError(lang === "tr" ? "Konu satırı gerekli." : "Subject line is required.");
-    if (channel === "sms" && !bodyText.trim()) return setError(lang === "tr" ? "İçerik gerekli." : "Content is required.");
+    if ((channel === "sms" || channel === "whatsapp") && !bodyText.trim()) return setError(lang === "tr" ? "İçerik gerekli." : "Content is required.");
+    if (channel === "whatsapp" && !/^[a-z0-9_]+$/.test(name.trim())) {
+      return setError(lang === "tr" ? "Şablon adı yalnızca küçük harf, rakam ve alt çizgi (_) içerebilir — Meta kuralı." : "Template name may only use lowercase letters, digits and underscores — Meta's naming rule.");
+    }
     setError(null);
 
     if (channel === "email") {
@@ -271,10 +333,13 @@ function TemplateEditorModal({ existing, lang, onClose }: { existing: LibraryIte
       const payload = { name: name.trim(), category, subject: subject.trim(), previewText: previewText.trim(), blocks };
       if (existing?.kind === "email") updateEmailTemplate(existing.item.id, payload);
       else addEmailTemplate(payload);
-    } else {
+    } else if (channel === "sms") {
       const payload = { name: name.trim(), category, body: bodyText.trim() };
       if (existing?.kind === "sms") updateSmsTemplate(existing.item.id, payload);
       else addSmsTemplate(payload);
+    } else {
+      if (existing?.kind === "whatsapp") updateWhatsappTemplate(existing.item.id, { name: name.trim(), category: waCategory, body: bodyText.trim() });
+      else addWhatsappTemplate({ name: name.trim(), category: waCategory, body: bodyText.trim() });
     }
     setSaved(true);
     setTimeout(onClose, 700);
@@ -293,22 +358,38 @@ function TemplateEditorModal({ existing, lang, onClose }: { existing: LibraryIte
         </div>
         <div className="mt-4 space-y-3.5">
           <ModalField label={lang === "tr" ? "Şablon adı" : "Template name"}>
-            <input value={name} onChange={(e) => setName(e.target.value)} className={modalInputCls} />
+            <input
+              value={name}
+              onChange={(e) => setName(channel === "whatsapp" ? e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") : e.target.value)}
+              placeholder={channel === "whatsapp" ? "ör. cart_reminder_tr" : undefined}
+              className={cn(modalInputCls, channel === "whatsapp" && "font-mono")}
+            />
           </ModalField>
           <div className="grid grid-cols-2 gap-3">
             <ModalField label={lang === "tr" ? "Kanal" : "Channel"}>
-              <select value={channel} onChange={(e) => setChannel(e.target.value as "email" | "sms")} disabled={!!existing} className={cn(modalInputCls, existing && "opacity-60")}>
+              <select value={channel} onChange={(e) => setChannel(e.target.value as "email" | "sms" | "whatsapp")} disabled={!!existing} className={cn(modalInputCls, existing && "opacity-60")}>
                 <option value="email">Email</option>
                 <option value="sms">SMS</option>
+                <option value="whatsapp">WhatsApp</option>
               </select>
             </ModalField>
-            <ModalField label={lang === "tr" ? "Kategori" : "Category"}>
-              <select value={category} onChange={(e) => setCategory(e.target.value as TemplateLibraryCategory)} className={modalInputCls}>
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </ModalField>
+            {channel === "whatsapp" ? (
+              <ModalField label={lang === "tr" ? "Kategori (Meta)" : "Category (Meta)"}>
+                <select value={waCategory} onChange={(e) => setWaCategory(e.target.value as TemplateCategory)} className={modalInputCls}>
+                  <option value="marketing">{WA_CATEGORY_LABEL.marketing[lang]}</option>
+                  <option value="utility">{WA_CATEGORY_LABEL.utility[lang]}</option>
+                  <option value="authentication">{WA_CATEGORY_LABEL.authentication[lang]}</option>
+                </select>
+              </ModalField>
+            ) : (
+              <ModalField label={lang === "tr" ? "Kategori" : "Category"}>
+                <select value={category} onChange={(e) => setCategory(e.target.value as TemplateLibraryCategory)} className={modalInputCls}>
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </ModalField>
+            )}
           </div>
 
           {channel === "email" && (
@@ -326,11 +407,24 @@ function TemplateEditorModal({ existing, lang, onClose }: { existing: LibraryIte
           )}
 
           <ModalField label={lang === "tr" ? "İçerik" : "Content"}>
-            <textarea value={bodyText} onChange={(e) => setBodyText(e.target.value)} rows={channel === "sms" ? 4 : 3} className={cn(modalInputCls, "h-auto resize-none py-2")} />
+            <textarea value={bodyText} onChange={(e) => setBodyText(e.target.value)} rows={channel === "email" ? 3 : 4} className={cn(modalInputCls, "h-auto resize-none py-2")} />
             {channel === "sms" && (
               <p className="mt-1 text-right text-[11px] tabular-nums text-muted-foreground">{bodyText.length} {lang === "tr" ? "karakter" : "characters"}</p>
             )}
+            {channel === "whatsapp" && (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {lang === "tr" ? "Kişiselleştirme için {{1}}, {{2}}… kullan — Meta'nın numaralı parametre kuralı." : "Use {{1}}, {{2}}… for personalization — Meta's numbered-parameter rule."}
+              </p>
+            )}
           </ModalField>
+
+          {channel === "whatsapp" && !existing && (
+            <p className="rounded-lg bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+              {lang === "tr"
+                ? "Yeni şablonlar \"incelemede\" olarak kaydedilir. Gerçek onay, bağlı bir WhatsApp Business hesabında Meta tarafından verilir."
+                : "New templates save as \"pending\". Real approval is granted by Meta on a connected WhatsApp Business account."}
+            </p>
+          )}
 
           {channel === "email" && (
             <div className="grid grid-cols-2 gap-3">
@@ -369,10 +463,20 @@ function TemplatePreviewModal({ row, lang, onClose }: { row: LibraryItem; lang: 
             <p className="text-[11.5px] font-semibold">{row.item.subject}</p>
             {row.item.blocks.map((b, i) => <EmailBlockPreview key={i} block={b} unsubscribeEmail="ornek@musteri.com" />)}
           </div>
-        ) : (
+        ) : row.kind === "sms" ? (
           <div className="mt-4 rounded-2xl border border-border bg-muted/20 p-4">
             <div className="rounded-2xl rounded-tl-sm bg-card p-3 text-[13px] shadow-soft">{row.item.body}</div>
             <p className="mt-2 text-right text-[11px] text-muted-foreground">{row.item.body.length} {lang === "tr" ? "karakter" : "characters"}</p>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-border bg-muted/20 p-4">
+            <div className="flex items-center gap-2">
+              <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold", WA_STATUS_META[row.item.status].tone)}>
+                {lang === "tr" ? WA_STATUS_META[row.item.status].tr : WA_STATUS_META[row.item.status].en}
+              </span>
+              <span className="text-[11px] text-muted-foreground">{WA_CATEGORY_LABEL[row.item.category][lang]}</span>
+            </div>
+            <div className="mt-3 rounded-2xl rounded-tl-sm bg-card p-3 text-[13px] shadow-soft">{row.item.body}</div>
           </div>
         )}
       </div>

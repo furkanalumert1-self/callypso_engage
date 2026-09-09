@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { X, MessageSquare, Send, CalendarClock, FlaskConical, ShieldCheck, Info, Save } from "lucide-react";
 import { useLang } from "@/components/i18n/language-provider";
 import { useStore, genId, audienceOptions } from "@/lib/store";
-import { whatsappTemplates, type TemplateCategory, type Campaign } from "@/lib/demo/data";
+import type { TemplateCategory, Campaign } from "@/lib/demo/data";
 import { templateVariables, fillTemplate, allVariablesFilled } from "@/lib/merge-vars";
 
 const CATEGORY_TONE: Record<TemplateCategory, string> = {
@@ -19,16 +19,26 @@ const CATEGORY_LABEL: Record<TemplateCategory, { tr: string; en: string }> = {
   authentication: { tr: "Doğrulama", en: "Authentication" },
 };
 
-export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolean; onClose: () => void; editCampaign?: Campaign }) {
+export function WhatsappComposer({
+  open,
+  onClose,
+  editCampaign,
+  initialTemplateId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  editCampaign?: Campaign;
+  initialTemplateId?: string;
+}) {
   const { lang } = useLang();
-  const { lists, segments, subscribers, addCampaign, updateCampaign, pushNotification } = useStore();
+  const { lists, segments, subscribers, whatsappTemplates, addCampaign, updateCampaign, pushNotification } = useStore();
   const audiences = useMemo(() => audienceOptions(lists, segments, lang), [lists, segments, lang]);
-  const approvedTemplates = whatsappTemplates.filter((t) => t.status === "approved");
+  const approvedTemplates = whatsappTemplates.filter((t) => t.status === "approved" && !t.archived);
   const whatsappConsentRate = subscribers.filter((s) => s.whatsappConsent).length / (subscribers.length || 1);
 
   const [name, setName] = useState(editCampaign?.name ?? "");
   const [audienceId, setAudienceId] = useState(audiences[0]?.id ?? "");
-  const [templateId, setTemplateId] = useState(editCampaign?.templateId ?? approvedTemplates[0]?.id ?? "");
+  const [templateId, setTemplateId] = useState(editCampaign?.templateId ?? initialTemplateId ?? approvedTemplates[0]?.id ?? "");
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [testPhone, setTestPhone] = useState("");
   const [testSent, setTestSent] = useState(false);
@@ -52,14 +62,14 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
   useEffect(() => {
     if (!open) return;
     setName(editCampaign?.name ?? "");
-    setTemplateId(editCampaign?.templateId ?? approvedTemplates[0]?.id ?? "");
+    setTemplateId(editCampaign?.templateId ?? initialTemplateId ?? approvedTemplates[0]?.id ?? "");
     setTestPhone("");
     setTestSent(false);
     setScheduleDate("");
     setScheduleTime("");
     setError(null);
     setSavedMsg(null);
-  }, [open, editCampaign]);
+  }, [open, editCampaign, initialTemplateId]);
 
   if (!open) return null;
 
@@ -72,6 +82,7 @@ export function WhatsappComposer({ open, onClose, editCampaign }: { open: boolea
   function validateForSend(): string | null {
     if (!name.trim()) return lang === "tr" ? "Kampanya adı gerekli." : "Campaign name is required.";
     if (!template) return lang === "tr" ? "Şablon seç." : "Choose a template.";
+    if (template.status !== "approved") return lang === "tr" ? "Seçili şablon henüz onaylı değil." : "The selected template isn't approved yet.";
     if (!audience) return lang === "tr" ? "Kitle/segment seç." : "Choose an audience/segment.";
     if (!allVarsFilled) return lang === "tr" ? "Şablondaki tüm değişkenleri doldur." : "Fill in all template variables.";
     return null;

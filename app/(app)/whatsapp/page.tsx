@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageSquare, Search, Plus, ShieldCheck, ArrowUpRight, ArrowRight, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { WhatsappComposer } from "@/components/app/whatsapp-composer";
 import { useLang } from "@/components/i18n/language-provider";
 import { cn, formatUsd } from "@/lib/utils";
-import { channelStats, whatsappTemplates, type CampaignStatus, type TemplateStatus, type Campaign } from "@/lib/demo/data";
+import { channelStats, type CampaignStatus, type TemplateStatus, type Campaign } from "@/lib/demo/data";
 import { useStore } from "@/lib/store";
 
 const STATUS_META: Record<CampaignStatus, { tr: string; en: string; tone: string }> = {
@@ -35,19 +35,33 @@ function fmtDate(iso: string) {
 
 export default function WhatsappPage() {
   const { lang } = useLang();
-  const { campaigns, subscribers } = useStore();
+  const { campaigns, subscribers, whatsappTemplates } = useStore();
   const [query, setQuery] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
   const [editCampaign, setEditCampaign] = useState<Campaign | undefined>(undefined);
+  const [initialTemplateId, setInitialTemplateId] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const tplId = new URLSearchParams(window.location.search).get("template");
+    const tpl = tplId ? whatsappTemplates.find((t) => t.id === tplId && t.status === "approved") : undefined;
+    if (tpl) {
+      setInitialTemplateId(tpl.id);
+      setEditCampaign(undefined);
+      setComposerOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function openCreate() {
     setEditCampaign(undefined);
+    setInitialTemplateId(undefined);
     setComposerOpen(true);
   }
 
   function openEdit(c: Campaign) {
     if (c.status !== "draft") return;
     setEditCampaign(c);
+    setInitialTemplateId(undefined);
     setComposerOpen(true);
   }
 
@@ -252,7 +266,12 @@ export default function WhatsappPage() {
           : "WhatsApp is a channel — audiences, segments and automation flows are shared with other channels. Connect a WhatsApp Business provider (Meta Cloud API, Netgsm, 360dialog…) to send for real."}
       </div>
 
-      <WhatsappComposer open={composerOpen} onClose={() => setComposerOpen(false)} editCampaign={editCampaign} />
+      <WhatsappComposer
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        editCampaign={editCampaign}
+        initialTemplateId={initialTemplateId}
+      />
     </div>
   );
 }

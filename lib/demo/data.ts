@@ -96,15 +96,19 @@ export interface WhatsappTemplate {
   category: TemplateCategory;
   status: TemplateStatus;
   body: string;
+  updatedAt: string;
+  usableInAutomation?: boolean;
+  /** Archived templates are hidden from the default library/"Kullan" flow but not deleted. */
+  archived?: boolean;
 }
 
 export const whatsappTemplates: WhatsappTemplate[] = [
-  { id: "wt1", name: "cart_reminder_tr", category: "marketing", status: "approved", body: "Merhaba {{1}}, sepetinde {{2}} seni bekliyor! Siparişini tamamla: {{3}}" },
-  { id: "wt2", name: "order_confirmed_tr", category: "utility", status: "approved", body: "Siparişin alındı 🎉 #{{1}} numaralı siparişin hazırlanıyor. Kargoya verildiğinde haber vereceğiz." },
-  { id: "wt3", name: "order_shipped_tr", category: "utility", status: "approved", body: "Siparişin kargoya verildi 📦 Takip için: {{1}}" },
-  { id: "wt4", name: "vip_early_access_tr", category: "marketing", status: "approved", body: "Sen VIP'sin 💜 Yeni koleksiyona 24 saat erken erişimin var: {{1}}" },
-  { id: "wt5", name: "otp_login_tr", category: "authentication", status: "approved", body: "Doğrulama kodun: {{1}}. Kimseyle paylaşma." },
-  { id: "wt6", name: "winback_15off_tr", category: "marketing", status: "pending", body: "Seni özledik 💜 Geri dönüşe özel %15 indirim: {{1}}" },
+  { id: "wt1", name: "cart_reminder_tr", category: "marketing", status: "approved", body: "Merhaba {{1}}, sepetinde {{2}} seni bekliyor! Siparişini tamamla: {{3}}", updatedAt: "2026-08-16", usableInAutomation: true },
+  { id: "wt2", name: "order_confirmed_tr", category: "utility", status: "approved", body: "Siparişin alındı 🎉 #{{1}} numaralı siparişin hazırlanıyor. Kargoya verildiğinde haber vereceğiz.", updatedAt: "2026-08-11" },
+  { id: "wt3", name: "order_shipped_tr", category: "utility", status: "approved", body: "Siparişin kargoya verildi 📦 Takip için: {{1}}", updatedAt: "2026-08-11", usableInAutomation: true },
+  { id: "wt4", name: "vip_early_access_tr", category: "marketing", status: "approved", body: "Sen VIP'sin 💜 Yeni koleksiyona 24 saat erken erişimin var: {{1}}", updatedAt: "2026-08-24" },
+  { id: "wt5", name: "otp_login_tr", category: "authentication", status: "approved", body: "Doğrulama kodun: {{1}}. Kimseyle paylaşma.", updatedAt: "2026-07-28" },
+  { id: "wt6", name: "winback_15off_tr", category: "marketing", status: "pending", body: "Seni özledik 💜 Geri dönüşe özel %15 indirim: {{1}}", updatedAt: "2026-09-03" },
 ];
 
 /* ── Email template library ──────────────────────────────────────────────── */
